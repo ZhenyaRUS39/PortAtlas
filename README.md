@@ -4,6 +4,18 @@
 
 Port Atlas помогает найти сведения о порте на карте и сразу открыть нужный документ. Программа работает локально с вашей копией **World Ports Info 2024**. Документы и индекс архива в дистрибутив не входят.
 
+## Скриншоты · Screenshots
+
+[![Карта портов мира · World port map](docs/screenshots/world.png)](docs/screenshots/world.png)
+
+| Порт · Port details | Просмотр PDF · PDF viewer | Галерея · Gallery |
+| :---: | :---: | :---: |
+| [![Роттердам на карте · Rotterdam on the map](docs/screenshots/region.png)](docs/screenshots/region.png) | [![Пример карточки порта · Sample port document](docs/screenshots/viewer.png)](docs/screenshots/viewer.png) | [![Схемы терминалов · Terminal diagrams](docs/screenshots/gallery.png)](docs/screenshots/gallery.png) |
+
+*PDF и схемы созданы для демонстрации. Нажмите на снимок, чтобы увеличить его.*
+
+*The PDF and diagrams are examples. Click a screenshot to enlarge it.*
+
 ### Начало работы
 
 1. Распакуйте скачанный ZIP в отдельную папку. Оставьте три DLL рядом с `PortAtlas.exe`.
