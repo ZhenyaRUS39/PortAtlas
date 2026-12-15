@@ -6,7 +6,7 @@ release=Path(sys.argv[2])
 licenses=release/'Licenses'
 licenses.mkdir(exist_ok=True,parents=True)
 with ZipFile(sys.argv[3],'w',compression=ZIP_DEFLATED,compresslevel=5) as z:
- for name in 'index.html app.js ash.js gif.js map.js scan.js style.css viewer.js'.split():
+ for name in 'index.html ports.js app.js ash.js gif.js map.js scan.js style.css viewer.js'.split():
   z.write(Path('ui')/name,name)
  z.write('.local/icons.js','icons.js')
  world=mods/'world-atlas'

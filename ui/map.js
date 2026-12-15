@@ -90,7 +90,7 @@ const chart=(()=>{
    canvas.style.cursor=item?'pointer':'grab';
    if(item&&hover!==item){
     hover=item;const p=item.list[0],m=$('#hover');
-    m.innerHTML=item.list.length===1?`<b>${esc(p.name)}</b> · ${esc(region(p))}<small>${pointLabel(p)}</small>`:`<b>${t('Портов в группе','Ports in group')} · ${item.list.length}</b><small>${esc(item.list.slice(0,3).map(p=>p.name).join(', '))}${item.list.length>3?'…':''}</small>`;
+    m.innerHTML=item.list.length===1?`<b>${esc(p.name)}</b> · ${esc(region(p))}<small>${pointLabel(p)}</small>`:`<b>Ports in group · ${item.list.length}</b><small>${esc(item.list.slice(0,3).map(p=>p.name).join(', '))}${item.list.length>3?'…':''}</small>`;
     m.hidden=false;m.style.left=clamp(item.x-m.offsetWidth/2,8,w-m.offsetWidth-8)+'px';m.style.top=(item.y<m.offsetHeight+32?item.y+25:item.y-23-m.offsetHeight)+'px';
    }else if(!item)hideHover();
   };
@@ -213,8 +213,8 @@ const chart=(()=>{
   ctx.textAlign='center';ctx.textBaseline='middle';
   if(z<4&&scale>3.65){
    ctx.fillStyle='#508595';ctx.font='italic 15px Georgia';ctx.letterSpacing='1.3px';
-   for(const [lon,y,ru,en] of [[-139,5,'Тихий океан','Pacific Ocean'],[-19,-27,'Атлантический','Atlantic'],[-19,-34,'океан','Ocean'],[79,-31,'Индийский океан','Indian Ocean'],[0,85,'Северный Ледовитый океан','Arctic Ocean']]){
-    if(X(lon)>12&&X(lon)<w-12&&Y(project(y))>28)ctx.fillText(t(ru,en),X(lon),Y(project(y)));
+   for(const [lon,y,en] of [[-139,5,'Pacific Ocean'],[-19,-27,'Atlantic'],[-19,-34,'Ocean'],[79,-31,'Indian Ocean'],[0,85,'Arctic Ocean']]){
+    if(X(lon)>12&&X(lon)<w-12&&Y(project(y))>28)ctx.fillText(en,X(lon),Y(project(y)));
    }
    ctx.letterSpacing='0px';
   }
@@ -249,8 +249,8 @@ const chart=(()=>{
   moveTo((left+right)/2,(top+bottom)/2,clamp(level,1,list.length===1?35:450));
  }
  function focus(e,p){
-  close();selected=p||e.points[0]||null;
-  if((selected&&e.area.length===1)||p){
+  close();hideHover();filtered=points;selected=p||null;
+  if(p){
    framePoints([selected]);cluster=[selected];showDetails=true;popup();
   }else framePoints(e.area||[]);
  }
@@ -258,23 +258,23 @@ const chart=(()=>{
   const box=$('#popup');box.hidden=false;
   const list=[...cluster].sort((a,b)=>a.name.localeCompare(b.name));
   const p=list[0];
-  const title=showDetails?esc(p.name):t('Порты в группе','Ports in group')+' · '+list.length;
-  box.innerHTML=`<div class="popHead"><strong>${title}</strong>${btn('close','X','',t('Закрыть','Close'))}</div>`+
-   (showDetails?`<div class="popInfo">${flag(p.country)} ${esc(region(p))}<p>${esc(pointLabel(p))}</p>${p.check?`<p class="warn">${warning(p)}<br>UN/LOCODE · ${coord(p.check.lat,true)} ${coord(p.check.lon,false)}</p>`:p.file?'':'<p>UN/LOCODE 2024-1</p>'}${btn('point-'+points.indexOf(p),p.file?'FileText':'FolderOpen',p.file?t('Открыть карточку','Open details'):t('Открыть папку','Open folder'),p.name,'primary')}</div>`:
-    btn('zoomGroup','ZoomIn',t('Приблизить группу','Zoom to group'))+`<div class="groupList">${list.map(p=>`<button data-a="point-${points.indexOf(p)}">${flag(p.country)}<span>${esc(p.name)}<small>${esc(region(p))}</small></span><small>${esc(p.code)}</small></button>`).join('')}</div>`);
+  const title=showDetails?esc(p.name):'Ports in group'+' · '+list.length;
+  box.innerHTML=`<div class="popHead"><strong>${title}</strong>${btn('close','X','','Close')}</div>`+
+   (showDetails?`<div class="popInfo">${flag(p.country)} ${esc(region(p))}<p>${esc(pointLabel(p))}</p>${p.check?`<p class="warn">${warning(p)}<br>UN/LOCODE · ${coord(p.check.lat,true)} ${coord(p.check.lon,false)}</p>`:p.file?'':'<p>UN/LOCODE 2024-1</p>'}${btn('point-'+points.indexOf(p),'FileText','Port Info',p.name,'primary')}</div>`:
+    btn('zoomGroup','ZoomIn','Zoom to group')+`<div class="groupList">${list.map(p=>`<button data-a="point-${points.indexOf(p)}">${flag(p.country)}<span>${esc(p.name)}<small>${esc(region(p))}</small></span><small>${esc(p.code)}</small></button>`).join('')}</div>`);
  }
  function filter(){
   close();hideHover();selected=null;
   if(!$('#q').value.trim()){filtered=points;reset();return}
-  const ids=new Set(matches.flatMap(e=>e.dir?e.area||[]:e.points.length?e.points:e.parent?.points||[]));
+  const ids=new Set(matches.filter(p=>p.lat!==null));
   filtered=Array.from(ids);framePoints(filtered);
  }
  function show(keep=false){
   resize();if(!keep)close();else if(cluster)popup();hideHover();
   if(!$('#q').value.trim())filtered=points;
-  canvas.setAttribute('aria-label',t('Карта портов. Стрелки для перемещения, плюс и минус для масштаба.','Port map. Arrow keys pan, plus and minus zoom.'));
-  $('#chartTools').innerHTML=btn('zoomIn','Plus','',t('Приблизить','Zoom in'))+btn('zoomOut','Minus','',t('Отдалить','Zoom out')).replace('<button','<button id="zoomOut"')+btn('world','Earth','',t('Весь мир','World view'));
-  $('#chartInfo').innerHTML=`<span class="legend"><i></i> ${t('Порт','Port')} <b>8</b> ${t('Группа портов','Port cluster')}</span><span id="pos"></span><span>Natural Earth · ${t('Не для навигации','Not for navigation')}</span>`;
+  canvas.setAttribute('aria-label','Port map. Arrow keys pan, plus and minus zoom.');
+  $('#chartTools').innerHTML=btn('zoomIn','Plus','','Zoom in')+btn('zoomOut','Minus','','Zoom out').replace('<button','<button id="zoomOut"')+btn('world','Earth','','World view');
+  $('#chartInfo').innerHTML=`<span class="legend"><i></i> Port <b>8</b> Port cluster</span><span id="pos"></span><span>Natural Earth · Not for navigation</span>`;
   schedule();
  }
  function action(cmd,id){

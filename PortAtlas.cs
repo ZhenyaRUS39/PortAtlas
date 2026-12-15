@@ -102,7 +102,7 @@ internal sealed class Atlas : Form {
             if(!IsDisposed&&!splash.IsDisposed)Reveal();
         } catch(Exception ex) {
             if(IsDisposed)return;
-            MessageBox.Show("Не удалось запустить Port Atlas. Проверьте WebView2 и каталог.\nStartup failed. Check WebView2 and the catalog.\n\n"+ex.Message,Text);
+            MessageBox.Show("Startup failed. Check WebView2 and the catalog.\n\n"+ex.Message,Text);
             Close();
         }
     }

@@ -17,19 +17,19 @@ const scan=(()=>{
   if(choice===undefined&&!root){settings();return}
   $('#toast').hidden=true;
   skipped=0;
-  $('#scanTitle').innerHTML=icon('RefreshCw',22)+t('Пересканирование архива','Rescanning archive');
+  $('#scanTitle').innerHTML=icon('RefreshCw',22)+'Rescanning archive';
   $('#scanFolder').textContent=choice??root;
-  $('#scanCount').textContent=t('Проверяем папку…','Checking folder…');
+  $('#scanCount').textContent='Checking folder…';
   $('#scanBar').removeAttribute('value');
   $('#stopScan').disabled=false;
-  $('#stopScan').textContent=t('Отмена','Cancel');
+  $('#stopScan').textContent='Cancel';
   dialog().showModal();
   if(choice===undefined)post('rescan');else post('set',{path:choice});
  }
  function stop(){
   if($('#stopScan').disabled)return;
   $('#stopScan').disabled=true;
-  $('#scanCount').textContent=t('Отмена…','Cancelling…');
+  $('#scanCount').textContent='Cancelling…';
   inspection?.abort();
   post('cancelScan');
  }
@@ -43,7 +43,7 @@ const scan=(()=>{
   const controller=inspection=new AbortController(),signal=controller.signal;
   const cards=[],bar=$('#scanBar');
   bar.max=d.inspect.length;bar.value=0;
-  $('#scanFolder').textContent=t('Проверяем координаты в новых и изменённых PDF','Checking coordinates in new and changed PDFs');
+  $('#scanFolder').textContent='Checking coordinates in new and changed PDFs';
   let cursor=0;
   async function readBatch(){
    const worker=new pdfModule.PDFWorker();
@@ -76,7 +76,7 @@ const scan=(()=>{
    await Promise.all(Array.from({length:count},readBatch));
    if(!signal.aborted){
     cards.sort((a,b)=>a[0]-b[0]);
-    $('#scanFolder').textContent=t('Сверяем позиции с UN/LOCODE','Checking locations against UN/LOCODE');
+    $('#scanFolder').textContent='Checking locations against UN/LOCODE';
     bar.removeAttribute('value');
     post('cards',{version:d.version,cards:JSON.stringify(cards)});
    }
@@ -86,39 +86,27 @@ const scan=(()=>{
  }
  async function refresh(d){
   $('#stopScan').disabled=true;
-  $('#scanCount').textContent=t('Обновляем каталог…','Updating catalog…');
+  $('#scanCount').textContent='Updating catalog…';
   const data=await (await fetch('/catalog.json',{cache:'no-store'})).json();
-  const oldPath=relative(current()),open=[...expanded].map(i=>relative(entries[i]));
-  const refsOpen=expanded.has(-1);
   clearTimeout(timer);
-  disposeViewer();disposeViewer=()=>{};
-  const ids=index(data);
-  valid=true;
-  selection=ids.get(oldPath)??-1;
-  expanded.clear();
-  if(refsOpen)expanded.add(-1);
-  for(const path of open)if(ids.has(path))expanded.add(ids.get(path));
-  positions.clear();undo=[];redo=[];matches=search();
-  chart.update();
-  render(true);
-  if(mode==='map'&&$('#q').value.trim())chart.filter();
+  restoreIndex(data);
   if($('#settings').open)$('#settings').close();
   dialog().close();
-  toast(t('Готово. Файлов — ','Done. Files — ')+count(d.files)+t(', точек — ',', locations — ')+count(d.locations)+
-   (skipped?t('. Не удалось прочитать PDF — ','. Unreadable PDFs — ')+skipped:''));
+  toast('Done. Files — '+count(d.files)+', locations — '+count(d.locations)+
+   (skipped?'. Unreadable PDFs — '+skipped:''));
  }
  function message(d){
   if(d.progress!==undefined){
-   $('#scanFolder').textContent=d.folder||t('Проверяем привязки на карте…','Checking map links…');
-   $('#scanCount').textContent=t('Найдено файлов — ','Files found — ')+count(d.progress);
+   $('#scanFolder').textContent=d.folder||'Checking map links…';
+   $('#scanCount').textContent='Files found — '+count(d.progress);
   }else if(d.inspect)inspect(d);
   else if(d.updated)refresh(d).catch(()=>location.reload());
   else if(d.cancelled||d.error==='scan'||d.error==='folder'){
    inspection?.abort();dialog().close();
-   if(d.cancelled)toast(t('Пересканирование отменено','Rescan cancelled'));
+   if(d.cancelled)toast('Rescan cancelled');
    else{
-    const msg=d.error==='folder'?t('Выберите корневую папку World Ports Info 2024.','Choose the World Ports Info 2024 root folder.'):
-      t('Не удалось обновить каталог. Сохранён прежний индекс. ','Could not update the catalog. The previous index is still active. ')+(d.detail||'');
+    const msg=d.error==='folder'?'Choose the World Ports Info 2024 root folder.':
+      'Could not update the catalog. The previous index is still active. '+(d.detail||'');
     if(!$('#settings').open)settings();
     $('#folderError').textContent=msg;
    }

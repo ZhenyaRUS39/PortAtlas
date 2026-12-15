@@ -1,25 +1,38 @@
-Port Atlas 2024  |  Windows x64
+Port Atlas 2024   |   v1.1.0   |   Windows x64
 
-Распакуйте ZIP целиком. Запустите PortAtlas.exe, оставив три DLL рядом.
-Для работы нужны .NET Framework 4.8 и Microsoft Edge WebView2 Runtime.
-Выберите корневую папку World Ports Info 2024 и нажмите «Подключить и пересканировать».
-Программа один раз прочитает карточки портов. Дождитесь завершения индексации.
-При последующих запусках используется локальный индекс. Смена папки запускает
-новое сканирование. Кнопка «Пересканировать» обновляет текущую папку вручную.
-Для поиска нажмите Ctrl+K. Чтобы запустить GIF один раз, нажмите на изображение.
-RU / EN переключает язык интерфейса. Карта служит для поиска документов и
-не предназначена для судовождения. Архив с документами приобретается отдельно.
+Extract the entire ZIP into one folder. Keep the three DLLs beside PortAtlas.exe.
+The viewer requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime.
 
-Extract all files and keep the three DLLs next to PortAtlas.exe.
-Requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime.
-Start PortAtlas.exe, choose your World Ports Info 2024 root folder and select
-“Connect and rescan”. Allow the first scan to finish reading the port cards.
-The index stays on this computer. Changing folders starts a new scan.
-Use Rescan for manual updates, Ctrl+K for search and RU / EN to switch languages.
-Click an animated GIF to play it once. The map is for document lookup only.
-Do not use it for navigation. Supply your own copy of the archive.
+Run PortAtlas.exe and select your World Ports Info 2024 folder. Choose
+Connect and rescan. The first scan can take several minutes. Supply your
+own archive. The release contains the viewer and its dependencies.
+Select Archive folder to change the location. Connecting a folder always runs
+a scan. Rescan refreshes the current index. Cancelling leaves the previous
+index in place. After indexing, the program starts directly on the map.
 
-Local cache / Локальный индекс
-%LOCALAPPDATA%\PortAtlas2024-Public
+Finding a port
+
+Expand a country or press Ctrl+K to find a port, country or UN/LOCODE.
+A numbered circle on the map represents several ports. Pick one from the group.
+Select the star beside a port to save it to Favourites. Drag the divider to
+resize the list. Use Alt+Left or Alt+Right to go back or forward.
+
+Port Info opens the port card or a short summary if no card is available.
+Port Scheme shows diagrams, plans and charts for the current port.
+Pictures shows photographs, including aerial and satellite views.
+Turn the mouse wheel over an image to zoom in or out. For PDFs use Ctrl+wheel.
+The arrow keys turn PDF pages or step through images in the current category.
+Click an animated GIF to play it once. Press Esc to return to the thumbnails.
+If an image is in the wrong category, open it and use Move to Pictures or
+Move to Port Scheme. The change stays on your computer. No files are moved.
+
+Documents includes the reference collection and a search across all archive
+files. ISPS documents and World atlas and UN/LOCODE have separate shortcuts.
+Use Open to view a file in its desktop application.
+
+The map is for document lookup only. Do not use it for navigation.
+Animation follows the Windows reduced motion setting.
+Local settings and index are stored under %LOCALAPPDATA%\PortAtlas2024-Public.
+Third-party notices are in Licenses.
 
 https://github.com/ZhenyaRUS39/PortAtlas

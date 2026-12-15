@@ -18,7 +18,7 @@ async function gifPlayer(buffer,paper,signal){
  const button=strip.querySelector('button'),bar=strip.querySelector('progress'),status=strip.querySelector('span');
  function label(){
   const playing=state==='playing',repeat=state==='ended';
-  const text=playing?t('Пауза','Pause'):repeat?t('Повторить','Replay'):state==='paused'?t('Продолжить','Resume'):t('Воспроизвести','Play once');
+  const text=playing?'Pause':repeat?'Replay':state==='paused'?'Resume':'Play once';
   button.dataset.state=state;
   button.innerHTML=icon(playing?'Pause':repeat?'RotateCw':'Play',16)+text;
   canvas.title=text;
@@ -52,7 +52,7 @@ async function gifPlayer(buffer,paper,signal){
    },Math.max(0,next-performance.now()));
   }catch(err){
    if(signal.aborted||serial!==token)return;
-   state='ended';label();toast(t('Не удалось прочитать кадр GIF.','Could not read a GIF frame.'));
+   state='ended';label();toast('Could not read a GIF frame.');
   }
  }
  function toggle(){

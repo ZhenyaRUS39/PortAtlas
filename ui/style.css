@@ -16,7 +16,7 @@ h1,h2{font-weight:620;letter-spacing:-.4px;margin:0 0 17px;display:flex;align-it
 h1{font-size:23px}
 h2{font-size:21px}
 header{height:65px;flex-shrink:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:var(--nav);color:white;padding:0 22px;gap:14px;z-index:3}
-.brand,.tools,nav,#lang,#source,#bar,.history,.actions,.trail,#tabs,#status,.refs,.node,.search,.treeLabel,.path,.galleryHead,.viewFoot,.viewTools,.viewTools>div,.tableTop,.popHead,.legend,#chartInfo{display:flex;align-items:center}
+.brand,.tools,nav,#source,#bar,.history,.actions,.trail,#tabs,#status,.node,.search,.treeLabel,.path,.galleryHead,.viewFoot,.viewTools,.viewTools>div,.tableTop,.popHead,.legend,#chartInfo{display:flex;align-items:center}
 .brand{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:23px;letter-spacing:-.7px;font-weight:650;gap:10px;white-space:nowrap}
 .brand span{font-size:15px;letter-spacing:0;font-weight:400;color:#9ebfca;margin-top:5px}
 nav{height:100%;gap:3px}
@@ -25,9 +25,6 @@ nav .current,header button:hover{background:#ffffff0c;color:white}
 nav .current:after{content:'';position:absolute;bottom:0;left:8px;right:8px;height:3px;background:#60d7bf;border-radius:2px}
 nav .current svg{color:#74e0cb}
 .tools{gap:10px;justify-content:flex-end}
-#lang{padding:3px;background:#092439;border:1px solid #365064;border-radius:8px}
-#lang button{font-size:12px;border-radius:5px;min-width:34px;padding:5px;color:#b8cbd6;font-weight:650}
-#lang .active{color:white;background:#345469}
 #source,#rescan{font-size:13px;border:1px solid #ffffff3d;padding:8px 11px;white-space:nowrap;flex-shrink:0}
 #rescan svg{color:#77e3ce}
 #scanFolder{margin-bottom:8px;overflow-wrap:anywhere;max-height:7em;overflow:auto}
@@ -61,9 +58,6 @@ kbd{font:11px "Segoe UI";color:var(--muted);border:1px solid var(--line);padding
 #tabs .icon{width:15px;height:15px}
 #tabs .active{background:var(--sea);color:#00665b}
 #tree{overflow:auto;flex:1;min-height:0;padding:0 8px 14px;border-block:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#c5d5db transparent}
-.refs{width:100%;padding:13px 10px 13px 12px;gap:11px;font-weight:600;border-bottom:1px solid var(--line);border-radius:0}
-.refs svg:first-child{color:var(--teal)}
-.refs svg:last-child{margin-left:auto}
 .treeLabel{padding:15px 12px 8px;color:var(--muted);font-size:13px;gap:8px;font-weight:600}
 .treeLabel span{font-weight:400;font-size:12px}
 .node{position:relative;padding-left:calc(3px + 15px * var(--level));border-radius:6px;margin-block:1px}
@@ -74,11 +68,8 @@ kbd{font:11px "Segoe UI";color:var(--muted);border:1px solid var(--line);padding
 .nodeMain .name,.fileRow button>span:not(.type),.photos strong,.photos small,.crumb,.viewFoot span,.name small{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .name small{display:block;margin-top:3px}
 .nodeMain>.icon{color:#517a88;width:17px}
-.node .qty{margin-left:auto;font-size:12px}
 .result .spacer{width:10px}
 .result .nodeMain{padding-block:11px}
-.toggle,.spacer{width:26px;flex:none;padding:0;color:#6b8492;height:32px}
-.toggle svg{width:14px}
 .node button:last-child,.fileRow>button:last-child{width:28px;opacity:0;color:var(--muted);flex:none;padding:4px}
 .node button:last-child svg,.fileRow>button:last-child svg{width:16px}
 .node:hover button:last-child,.fileRow:hover>button:last-child,.node:focus-within button:last-child,.fileRow:focus-within>button:last-child,button.marked{opacity:1!important}
@@ -120,16 +111,11 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;background:white}
 .groupList small{display:block}
 .groupList button>small{margin-left:auto}
 .listing{padding:26px 34px 40px;background:white;min-height:100%}
-.listing h1:not(:first-child){margin-top:32px}
-.links,.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));column-gap:26px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));column-gap:26px}
 .fileRow{display:flex;align-items:center;border-bottom:1px solid #e6edf0}
 .fileRow:hover{background:#f3f8f9}
 .fileRow>button:first-child{padding:13px 8px;justify-content:flex-start;text-align:left;gap:12px;flex:1}
-.fileRow button:hover{background:transparent}
-.fileRow button>span:not(.type){flex:1}
-.fileRow small{flex:none}
 .fileRow:not(.directory) small:last-child{width:85px;text-align:right}
-.fileRow svg{color:#608191}
 .type{display:inline-flex;color:#507996}
 .type.pdf,.type.pdf svg{color:#c2523d}
 .type.img,.type.img svg{color:#157a8c}
@@ -246,3 +232,69 @@ html{view-transition-name:none}
 ::view-transition-old(cloudfx){display:none}
 ::view-transition-new(cloudfx){mix-blend-mode:normal;animation:none}
 @keyframes scatter{from{mask-position:0% 50%}to{mask-position:100% 50%}}
+/* Keep the global map apart from the three views of the active port. */
+header{grid-template-columns:minmax(216px,min(28vw,315px)) minmax(0,1fr) auto;gap:8px}
+nav{justify-content:flex-start;white-space:nowrap}
+nav button{padding-inline:16px}
+nav [data-a=map]{margin-right:27px;border-radius:8px;height:39px;padding-inline:18px;background:#ffffff0b;border:1px solid #ffffff29}
+nav [data-a=map].current{background:#175764;border-color:#378387;color:#f3fffc}
+nav [data-a=map].current:after{display:none}
+nav [data-a=map]:not(:only-child):before{content:"";position:absolute;right:-17px;height:28px;width:1px;background:#ffffff32}
+.referenceLinks{padding:8px 0;border-bottom:1px solid var(--line)}
+.referenceLinks button,.country{width:100%;display:flex;justify-content:flex-start;text-align:left;gap:11px;padding:10px 12px;font-weight:550}
+.referenceLinks .icon{color:#068575}
+.referenceLinks button.active,.country.expanded{color:#08695f;background:#eff8f6}
+.country{padding:10px 12px 10px 8px;gap:9px;font-weight:450}
+.country .icon{color:#627f8b}
+.country span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.country small{margin-left:auto;font-size:12px}
+.country.expanded{font-weight:650;position:sticky;top:0;z-index:2}
+.branch .portRow{scroll-margin-top:42px}
+.branch{position:relative;margin:4px 0}
+.branch:before{content:"";position:absolute;inset:0 auto 0 17px;border-left:1px solid #dce6e9}
+.portRow{margin-left:25px;padding-left:9px}
+.portRow .nodeMain{padding-block:8px;gap:9px}
+.portRow .nodeMain .icon{color:#648593}
+.portRow.selected .nodeMain .icon{color:#007568}
+.portRow.selected .name{font-weight:600}
+.portRow.result{margin-left:0}
+.portCode{margin-left:auto;font-size:11px;letter-spacing:.3px;flex:none}
+.locode{font-size:11px;color:#276d6b;background:#e9f5f2;border-radius:4px;padding:3px 7px;letter-spacing:.45px;font-weight:600;margin-left:5px}
+.trail .flag{margin-left:3px}
+.trail .crumb{margin:0}
+.trail>strong{white-space:nowrap}
+.docSearch{display:flex;align-items:center;gap:10px;color:var(--muted);margin-block:10px 23px}
+.docSearch input{width:min(420px,85%)}
+.document{width:100%;font-size:14px;display:flex;text-align:left;border-block-end:1px solid var(--line);border-radius:0;padding:14px 6px;gap:14px;justify-content:flex-start}
+.document span:nth-child(2){flex:1;overflow-wrap:anywhere}
+.document small,.document>.icon:last-child{margin-left:auto;flex-shrink:0}
+.summary,.loadingMedia{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:11px;padding:60px 22px;text-align:center;min-height:60%}
+.summary>.icon{color:var(--teal)}
+.summary p,.summary h1{margin:0}
+.summary p,.loadingMedia{color:var(--muted)}
+.summary .primary{margin-top:12px}
+.summary .flag{margin-right:4px}
+.loadingMedia>.wait{margin:0 0 8px}
+.photos.scheme button>div{background:#edf3f4}
+.photos.scheme img,.photos canvas{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+.photos button>div{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+@media(min-width:1180px){#rescan span{display:inline}}
+@media(max-width:1180px){
+ .actions [data-a=moveImage]{font-size:0;gap:0;padding:7px}
+ header{grid-template-columns:224px minmax(0,1fr) auto}
+ nav button{padding-inline:12px}
+}
+@media(max-width:980px){
+ header{grid-template-columns:190px minmax(0,1fr) auto}
+ nav button{gap:7px;padding-inline:8px;font-size:14px}
+ nav [data-a=map]{padding-inline:12px;margin-right:16px}
+ nav [data-a=map]:not(:only-child):before{right:-11px}
+ .note,.brand span,.locode{display:none}
+}
+@media(max-width:875px){
+ header{grid-template-columns:161px minmax(0,1fr) auto}
+ nav button:not([data-a=map]) .icon{display:none}
+ #bar .actions button{padding-inline:5px}
+ .trail .crumb{padding-inline:3px}
+}
+

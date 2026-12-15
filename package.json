@@ -1,6 +1,6 @@
 {
   "name": "port-atlas",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "dependencies": {
     "flag-icons": "7.3.2",

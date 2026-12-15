@@ -18,7 +18,7 @@ function parseCSV(input){
 function table(rows,limit){
  const head=rows.shift()||[],body=$('#paper');
  let currentRows=rows,page=0;
- body.innerHTML=`<div class="tableTop"><input id="inTable" type="search" placeholder="${t('Поиск в таблице','Search table')}"><small>${esc(limit)}</small><span></span><b id="pageStat"></b>${btn('left','ChevronLeft','',t('Назад','Previous'))}${btn('right','ChevronRight','',t('Далее','Next'))}</div><div class="scroll"><table><thead><tr>${head.map(x=>'<th>'+esc(x)+'</th>').join('')}</tr></thead><tbody></tbody></table></div>`;
+ body.innerHTML=`<div class="tableTop"><input id="inTable" type="search" placeholder="Search table"><small>${esc(limit)}</small><span></span><b id="pageStat"></b>${btn('left','ChevronLeft','','Previous')}${btn('right','ChevronRight','','Next')}</div><div class="scroll"><table><thead><tr>${head.map(x=>'<th>'+esc(x)+'</th>').join('')}</tr></thead><tbody></tbody></table></div>`;
  function draw(){
   $('#paper tbody').innerHTML=currentRows.slice(page*120,page*120+120).map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('');
   $('#pageStat').textContent=count(currentRows.length)+' · '+(page+1)+' / '+Math.max(1,Math.ceil(currentRows.length/120));
@@ -31,11 +31,11 @@ function table(rows,limit){
 }
 async function viewer(e){
  const isPDF=e.ext==='pdf',endpoint=resource('file',e.id);
- const pics=(e.parent?.children||roots).filter(c=>c.image),pic=pics.indexOf(e);
+ const pics=imageSet(),pic=pics.indexOf(e);
  const controls=`<div class="viewTools"><div id="pages"></div>
- <div>${btn('minus','Minus','',t('Уменьшить','Zoom out'))}<span id="pct"></span>${btn('plus','Plus','',t('Увеличить','Zoom in'))}${btn('fit','Maximize','',t('Вписать целиком','Fit page'))}${btn('width','Minimize','',t('По ширине','Fit width'))}${btn('rotate','RotateCw','',t('Повернуть','Rotate'))}</div>
- <div>${btn('full','Expand','',t('Скрыть или показать панель','Toggle sidebar'))}</div></div>`;
- $('#content').innerHTML=`<div id="viewer">${e.image||isPDF?controls:''}<div id="paper" class="${e.image?'picture':isPDF?'pdf':'data'}"><div class="wait"></div></div><div class="viewFoot">${symbol(e)}<span>${esc(e.name)}</span><small>${fileExt(e)} · ${size(e.n)}</small></div></div>`;
+ <div>${btn('minus','Minus','','Zoom out')}<span id="pct"></span>${btn('plus','Plus','','Zoom in')}${btn('fit','Maximize','','Fit page')}${btn('width','Minimize','','Fit width')}${btn('rotate','RotateCw','','Rotate')}</div>
+ <div>${btn('full','Expand','','Toggle sidebar')}</div></div>`;
+ $('#content').innerHTML=`<div id="viewer">${e.image||isPDF?controls:''}<div id="paper" class="${e.image?'picture':isPDF?'pdf':'data'}"><div class="wait"></div></div><div class="viewFoot">${symbol(e)}<span>${esc(e.name)}</span><small>${esc(e.ext.toUpperCase())} · ${size(e.n)}</small></div></div>`;
  const paper=$('#paper'),note=warning(e.points[0]);
  if(note) $('.viewFoot').insertAdjacentHTML('beforeend',`<button data-a="locate" class="warn" title="${note}">${icon('CircleAlert',16)}${note}</button>`);
  let dead=false,job,doc,task,observer,turn=0,page=positions.get(e.id)||1,total=1,rotation=0,zoom=1,fit=isPDF?'auto':'page',img,drawTimer,textLayer;
@@ -44,7 +44,7 @@ async function viewer(e){
  function failed(unsupported=false){
   if(dead)return;
   paper.className='error';
-  paper.innerHTML=`${icon(unsupported?'File':'CircleAlert',42)}<h2>${esc(e.name)}</h2><p>${unsupported?t('Для этого формата используйте установленное приложение.','Use your desktop application to view this file.'):t('Не удалось показать файл. Проверьте путь к архиву или откройте оригинал.','Preview unavailable. Check the archive folder or open the original.')}</p>${btn('open','ExternalLink',t('Открыть оригинал','Open original'),'','primary')}`;
+  paper.innerHTML=`${icon(unsupported?'File':'CircleAlert',42)}<h2>${esc(e.name)}</h2><p>${unsupported?'Use your desktop application to view this file.':'Preview unavailable. Check the archive folder or open the original.'}</p>${btn('open','ExternalLink','Open original','','primary')}`;
  }
  disposeViewer=()=>{
   dead=true;turn++;cancel.abort();observer?.disconnect();clearTimeout(drawTimer);
@@ -81,10 +81,10 @@ async function viewer(e){
  function pages(){
   const el=$('#pages');
   if(isPDF){
-   el.innerHTML=btn('left','ChevronLeft','',t('Предыдущая страница','Previous page'))+`<input type="number" title="${t('Страница','Page')}" min="1" max="${total}" value="${page}" id="pageNo"> / ${total}`+btn('right','ChevronRight','',t('Следующая страница','Next page'));
+   el.innerHTML=btn('left','ChevronLeft','','Previous page')+`<input type="number" title="Page" min="1" max="${total}" value="${page}" id="pageNo"> / ${total}`+btn('right','ChevronRight','','Next page');
    $('#pageNo').onchange=ev=>{const n=Math.max(1,Math.min(total,Math.floor(+ev.target.value||1)));if(n!==page)changePage(n)};
    $('#pageNo').onkeydown=ev=>{if(ev.key==='Enter')ev.target.blur()};
-  }else el.innerHTML=btn('left','ChevronLeft','',t('Предыдущее изображение','Previous image'))+`${pic+1} / ${pics.length}`+btn('right','ChevronRight','',t('Следующее изображение','Next image'));
+  }else el.innerHTML=btn('left','ChevronLeft','','Previous image')+`${pic+1} / ${pics.length}`+btn('right','ChevronRight','','Next image');
   $('[data-a=left]').disabled=isPDF?page===1:pic===0;
   $('[data-a=right]').disabled=isPDF?page===total:pic===pics.length-1;
  }
@@ -131,7 +131,7 @@ async function viewer(e){
   if(a==='full'){changeSide();return}
   if(a==='left'||a==='right'){
    const delta=a==='left'?-1:1;
-   if(!isPDF){if(pics[pic+delta])goto(pics[pic+delta].id);return}
+   if(!isPDF){if(pics[pic+delta])navigateImage(pics[pic+delta]);return}
    return changePage(page+delta);
   }else if(a==='plus'||a==='minus'){fit=null;zoom=Math.max(.004,Math.min(isPDF?6:5,zoom*(a==='plus'?1.25:.8)))}
   else if(a==='fit'||a==='width')fit=a==='fit'?'page':'width';
@@ -148,7 +148,7 @@ async function viewer(e){
   if(!e.n){
    $('#viewer .viewTools')?.remove();
    paper.className='error';
-   paper.innerHTML=`${icon('CircleAlert',36)}<h2>${esc(e.name)}</h2><p>${t('Исходный файл пуст (0 байт).','The original file is empty (0 bytes).')}</p>`;
+   paper.innerHTML=`${icon('CircleAlert',36)}<h2>${esc(e.name)}</h2><p>${'The original file is empty (0 bytes).'}</p>`;
    return;
   }
   if(isPDF||e.image){
@@ -172,7 +172,26 @@ async function viewer(e){
    const initialW=paper.clientWidth,initialH=paper.clientHeight;
    let prev=initialW+':'+initialH;
    observer=new ResizeObserver(()=>{const next=paper.clientWidth+':'+paper.clientHeight;if(prev!==next&&fit){clearTimeout(drawTimer);drawTimer=setTimeout(draw,120)}prev=next});observer.observe(paper);
-   paper.onwheel=ev=>{if(ev.ctrlKey){ev.preventDefault();control(ev.deltaY<0?'plus':'minus')}};
+   paper.onwheel=ev=>{
+    if(!ev.deltaY||(!img&&!ev.ctrlKey))return;
+    ev.preventDefault();
+    if(!img){control(ev.deltaY<0?'plus':'minus');return}
+    const before=$('.sheet').getBoundingClientRect();
+    const x=(ev.clientX-before.left)/before.width,y=(ev.clientY-before.top)/before.height;
+    const factor=ev.deltaMode===0?1:ev.deltaMode===1?24:120;
+    const scale=Math.exp(-Math.max(-180,Math.min(180,ev.deltaY*factor))*.002);
+    const next=Math.max(.004,Math.min(5,zoom*scale));
+    if(zoom===next)return;
+    const ratio=next/zoom;zoom=next;fit=null;
+    const sheet=$('.sheet');
+    const w=before.width*ratio,h=before.height*ratio;
+    sheet.style.width=w+'px';sheet.style.height=h+'px';
+    img.style.width=(rotation%180?h:w)+'px';img.style.height=(rotation%180?w:h)+'px';
+    const after=sheet.getBoundingClientRect();
+    paper.scrollLeft+=after.left+after.width*x-ev.clientX;
+    paper.scrollTop+=after.top+after.height*y-ev.clientY;
+    $('#pct').textContent=Math.round(zoom*100)+'%';
+   };
    if(img)paper.onpointerdown=ev=>{
     if(ev.button!==0)return;
     const x=ev.clientX,y=ev.clientY,left=paper.scrollLeft,top=paper.scrollTop;
@@ -192,9 +211,9 @@ async function viewer(e){
    if(!dead){if(e.ext==='csv')table(parseCSV(text),'');else paper.innerHTML='<pre>'+esc(text)+'</pre>'}
   }else if(['docx','pptx','rtf','odt','zip','xlsx','ods'].includes(e.ext)){
    const data=await (await get(resource('preview',e.id))).json();if(dead)return;
-   if(data.files)table([[t('Файл в архиве','File in archive'),t('Размер','Size')],...data.files.map(([n,s])=>[n,size(s)])],data.total>2000?'2000 / '+data.total:'');
-   else if(data.rows)table(data.rows,t('Предпросмотр · до 500 строк первого листа','Preview · up to 500 rows of the first sheet'));
-   else paper.innerHTML=`<pre><small>${t('Текст документа','Document text')}</small>\n\n${esc(data.text)}</pre>`;
+   if(data.files)table([['File in archive','Size'],...data.files.map(([n,s])=>[n,size(s)])],data.total>2000?'2000 / '+data.total:'');
+   else if(data.rows)table(data.rows,'Preview · up to 500 rows of the first sheet');
+   else paper.innerHTML=`<pre><small>Document text</small>\n\n${esc(data.text)}</pre>`;
   }else failed(true);
  }catch(error){if(!dead){console.error(error);failed()}}
 }
