@@ -1,0 +1,16 @@
+.local/
+node_modules/
+Licenses/
+*.exe
+*.dll
+*.zip
+*.pdb
+*.nupkg
+__pycache__/
+catalog.json
+archive-v1.json
+Audit.md
+Previews/
+*.log
+
+.local-*

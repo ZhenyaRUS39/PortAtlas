@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; font-src 'self' blob: data:; object-src 'none'; base-uri 'none'">
+<title>Port Atlas 2024</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="icons.js"></script>
+<script defer src="app.js"></script>
+<script defer src="ash.js"></script>
+<script defer src="map.js"></script>
+<script defer src="gif.js"></script>
+<script defer src="viewer.js"></script>
+<script defer src="scan.js"></script>
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="37" height="37" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="21" cy="7" r="4.3"/><path d="M21 12v21M13 16h16M6 22q2 11 15 12 13-1 15-12M3 26l3-5 5 3m20 0 5-3 3 5"/><path d="M4 35q4 4 9 2t8 0 9 0 8-2" stroke="#61ddca"/></svg>Port Atlas <span>2024</span></div>
+ <nav id="modes"></nav>
+ <div class="tools"><div id="lang"></div><button id="source"></button><button id="rescan"></button></div>
+</header>
+<div id="workspace">
+ <aside>
+  <div class="search"><label for="q" id="glass"></label><input id="q" type="search" spellcheck="false" autocomplete="off"><kbd>Ctrl K</kbd></div>
+  <div id="tabs"></div>
+  <div id="tree"></div>
+  <div id="status"></div>
+ </aside>
+ <div id="split"></div>
+ <main>
+  <div id="bar"></div>
+  <section id="map"><canvas id="chart" tabindex="0"></canvas><div id="chartTools"></div><div id="chartInfo"></div><div id="popup" hidden></div><div id="hover" hidden></div></section>
+  <section id="content" hidden></section>
+ </main>
+</div>
+<dialog id="settings"><form id="selectRoot"></form></dialog>
+<dialog id="scan" aria-labelledby="scanTitle">
+ <h2 id="scanTitle"></h2>
+ <p id="scanFolder"></p>
+ <progress id="scanBar"></progress>
+ <footer><span id="scanCount" role="status"></span><button id="stopScan"></button></footer>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<canvas hidden id="ash" aria-hidden="true"></canvas>
+</body>
+</html>

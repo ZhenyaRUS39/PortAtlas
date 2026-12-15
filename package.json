@@ -1,0 +1,11 @@
+{
+  "name": "port-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "flag-icons": "7.3.2",
+    "lucide": "1.8.0",
+    "pdfjs-dist": "5.6.205",
+    "world-atlas": "2.0.2"
+  }
+}
