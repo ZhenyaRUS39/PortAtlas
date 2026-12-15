@@ -45,6 +45,7 @@ To build from source, use PowerShell 7, Node.js 22.13 or later with npm, and Pyt
 npm install --ignore-scripts --omit=optional
 ./tools/restore-webview.ps1
 ./build.ps1 -WebView2 "$PWD\.local\webview2"
+node --test tools/test-cards.cjs
 python tools/verify.py
 ```
 

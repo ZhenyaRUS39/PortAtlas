@@ -1,4 +1,14 @@
 'use strict';
+function parseCard(id,text){
+ const m=text.match(/^(.{1,160}?)\s+Position\s+(\d{1,2})\s*°\s*(\d{1,2})['′]\s*([NS])\s+(\d{1,3})\s*°\s*(\d{1,2})['′]\s*([EW])/i);
+ if(!m||+m[3]>=60||+m[6]>=60)return;
+ const name=m[1].split(/, | Updated /)[0].trim();
+ const code=text.match(/\bUN\s*Locode\s+([A-Z0-9]{5})\b/i)?.[1].toUpperCase()||'';
+ const dec=(d,min,h)=>(+d+min/60)*(/[SW]/i.test(h)?-1:1);
+ const lat=dec(m[2],m[3],m[4]),lon=dec(m[5],m[6],m[7]);
+ if(name&&name.length<=120&&Math.abs(lat)<=90&&Math.abs(lon)<=180)
+  return [id,name,code,lat,lon];
+}
 const scan=(()=>{
  let inspection,skipped=0;
  const dialog=()=>$('#scan');
@@ -29,16 +39,6 @@ const scan=(()=>{
   $('#stopScan').onclick=stop;
   dialog().oncancel=ev=>{ev.preventDefault();stop()};
  }
- function parseCard(id,text){
-  const m=text.match(/^(.{1,160}?)\s+Position\s+(\d{1,2})°\s*(\d{1,2})['′]\s*([NS])\s+(\d{1,3})°\s*(\d{1,2})['′]\s*([EW])/i);
-  if(!m||+m[3]>=60||+m[6]>=60)return;
-  const name=m[1].split(/, | Updated /)[0].trim();
-  const code=text.match(/\bUN\s*Locode\s+([A-Z0-9]{5})\b/i)?.[1].toUpperCase()||'';
-  const dec=(d,min,h)=>(+d+min/60)*(/[SW]/i.test(h)?-1:1);
-  const lat=dec(m[2],m[3],m[4]),lon=dec(m[5],m[6],m[7]);
-  if(name&&name.length<=120&&Math.abs(lat)<=90&&Math.abs(lon)<=180)
-   return [id,name,code,lat,lon];
- }
  async function inspect(d){
   const controller=inspection=new AbortController(),signal=controller.signal;
   const cards=[],bar=$('#scanBar');
@@ -48,25 +48,25 @@ const scan=(()=>{
   async function readBatch(){
    const worker=new pdfModule.PDFWorker();
    try{
-   await worker.promise;
-   while(cursor<d.inspect.length){
-    const id=d.inspect[cursor++];
-    if(signal.aborted)return;
-    $('#scanCount').textContent=`PDF · ${bar.value+1} / ${bar.max}`;
-    let task;
-    try{
-     const res=await fetch('/inspect/'+id+'?v='+d.version,{signal});
-     if(!res.ok)throw Error('PDF');
-     task=pdfModule.getDocument({data:await res.arrayBuffer(),worker,isEvalSupported:false,stopAtErrors:true});
-     const page=await (await task.promise).getPage(1);
-     const content=await page.getTextContent();
-     const card=parseCard(id,content.items.map(x=>x.str).join(' ').replace(/\s+/g,' ').trim().slice(0,420));
-     if(card)cards.push(card);
-    }catch{if(!signal.aborted)skipped++}
-    finally{await task?.destroy().catch(()=>{})}
-    if(signal.aborted)return;
-    bar.value++;
-   }
+    await worker.promise;
+    while(cursor<d.inspect.length){
+     const id=d.inspect[cursor++];
+     if(signal.aborted)return;
+     $('#scanCount').textContent=`PDF · ${bar.value+1} / ${bar.max}`;
+     let task;
+     try{
+      const res=await fetch('/inspect/'+id+'?v='+d.version,{signal});
+      if(!res.ok)throw Error('PDF');
+      task=pdfModule.getDocument({data:await res.arrayBuffer(),worker,isEvalSupported:false,stopAtErrors:true});
+      const page=await (await task.promise).getPage(1);
+      const content=await page.getTextContent();
+      const card=parseCard(id,content.items.map(x=>x.str).join(' ').replace(/\s+/g,' ').trim().slice(0,420));
+      if(card)cards.push(card);
+     }catch{if(!signal.aborted)skipped++}
+     finally{await task?.destroy().catch(()=>{})}
+     if(signal.aborted)return;
+     bar.value++;
+    }
    }finally{worker.destroy()}
   }
   try{
