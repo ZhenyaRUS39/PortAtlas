@@ -16,7 +16,8 @@ using Microsoft.Web.WebView2.WinForms;
 internal sealed class Atlas : Form {
     const string Home = "https://portatlas.invalid/";
     readonly string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PortAtlas2024-Public");
-    readonly WebView2 web = new WebView2 { TabStop = false };
+    readonly WebView2 web = new WebView2 { Dock=DockStyle.Fill, TabStop=false };
+    readonly Panel viewport = new Panel { Dock=DockStyle.Fill, TabStop=false };
     readonly StartupScreen splash = new StartupScreen();
     bool preparingFrame;
     readonly ZipArchive assets = new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("assets"));
@@ -32,7 +33,17 @@ internal sealed class Atlas : Form {
     [STAThread] static void Main() {
         SetProcessDPIAware();
         Application.EnableVisualStyles();
-        try { Application.Run(new Atlas()); }
+        try {
+            // Ignore an extra launch only while the first window is loading.
+            bool first;
+            using(var startup=new Mutex(false,@"Local\PortAtlas2024-Public.Starting",out first)){
+                if(!first)return;
+                using(var window=new Atlas()){
+                    window.splash.Disposed+=delegate{startup.Dispose();};
+                    Application.Run(window);
+                }
+            }
+        }
         catch(Exception ex) { MessageBox.Show(ex.Message, "Port Atlas"); }
     }
     Atlas() {
@@ -42,10 +53,12 @@ internal sealed class Atlas : Form {
         Width = 1440; Height = 940;
         MinimumSize = new System.Drawing.Size(850,570);
         WindowState = FormWindowState.Maximized;
-        BackColor=web.BackColor=web.DefaultBackgroundColor=splash.BackColor;
-        ClientSizeChanged+=PositionPreview;
-        PositionPreview(this,EventArgs.Empty);
-        Controls.Add(web);
+        BackColor=viewport.BackColor=web.BackColor=web.DefaultBackgroundColor=splash.BackColor;
+        // Keep Chromium rendering at its final size and position. Only the
+        // parent is clipped, so animation frames continue during startup.
+        viewport.Region=new System.Drawing.Region(System.Drawing.Rectangle.Empty);
+        viewport.Controls.Add(web);
+        Controls.Add(viewport);
         Controls.Add(splash);
 #if TEST
         Opacity=0; ShowInTaskbar=false;
@@ -54,11 +67,16 @@ internal sealed class Atlas : Form {
         FormClosing+=(s,e)=>{if(scanning!=null)scanning.Cancel();};
         Shown+=Setup;
     }
-    // WebView2 must remain visible for Chromium to render animation frames.
-    // Keep its full-sized child window outside the client area until ready.
-    void PositionPreview(object sender,EventArgs args){
-        if(ClientSize.Width>0&&ClientSize.Height>0)
-            web.Bounds=new System.Drawing.Rectangle(-ClientSize.Width,0,ClientSize.Width,ClientSize.Height);
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
+    void StartupTransitions(bool loading){
+        const int DWMWA_TRANSITIONS_FORCEDISABLED=3;
+        int disable=loading?1:0;
+        DwmSetWindowAttribute(Handle,DWMWA_TRANSITIONS_FORCEDISABLED,ref disable,sizeof(int));
+    }
+    protected override void OnHandleCreated(EventArgs args){
+        base.OnHandleCreated(args);
+        if(splash!=null&&!splash.IsDisposed)StartupTransitions(true);
     }
     protected override void OnVisibleChanged(EventArgs args){
         if(Visible&&splash!=null&&!splash.IsDisposed){
@@ -77,21 +95,28 @@ internal sealed class Atlas : Form {
             catch(Exception ex) { Debug.WriteLine(ex.Message); }
         }
     }
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmFlush();
     async Task Reveal(){
         if(preparingFrame||splash.IsDisposed||IsDisposed)return;
         preparingFrame=true;
-        // Wait for Chromium to deliver a composited frame after the map draw.
-        // Nothing is written to disk or sent outside the app.
+        // Replace Loading with the composited page before exposing the live
+        // browser. Both layers then show the same content during the swap.
         try {
-            using(var frame=new MemoryStream())
-                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg,frame);
+            using(var frame=new MemoryStream()){
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,frame);
+                if(IsDisposed||splash.IsDisposed)return;
+                frame.Position=0;
+                using(var image=System.Drawing.Image.FromStream(frame))splash.Present(image);
+            }
+            DwmFlush();
         }catch(Exception error){Debug.WriteLine(error.Message);}
         if(IsDisposed||splash.IsDisposed)return;
-        ClientSizeChanged-=PositionPreview;
-        web.Dock=DockStyle.Fill;
         web.TabStop=true;
-        splash.Dispose();
         if(ContainsFocus||Form.ActiveForm==this)web.Focus();
+        viewport.Region=null;
+        DwmFlush();
+        splash.Dispose();
+        StartupTransitions(false);
     }
     async void Setup(object sender,EventArgs args) {
         try {

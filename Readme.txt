@@ -1,4 +1,4 @@
-Port Atlas 2024   |   v1.1.2   |   Windows x64
+Port Atlas 2024   |   v1.1.3   |   Windows x64
 
 Extract the entire ZIP into one folder. Keep the three DLLs beside PortAtlas.exe.
 The viewer requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime.

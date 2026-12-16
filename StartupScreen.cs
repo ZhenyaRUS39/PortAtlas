@@ -5,6 +5,7 @@ using System.Windows.Forms;
 
 // An opaque native surface is present before WebView2 or the catalog starts.
 internal sealed class StartupScreen : Control {
+    Bitmap firstFrame;
     readonly Font title=new Font("Segoe UI",24,FontStyle.Bold);
     readonly Font info=new Font("Segoe UI",11,FontStyle.Regular);
     internal StartupScreen(){
@@ -20,8 +21,17 @@ internal sealed class StartupScreen : Control {
         // present a cropped copy of the previous client area.
         if(IsHandleCreated&&Visible)Refresh();
     }
+    internal void Present(Image frame){
+        firstFrame=new Bitmap(frame);
+        Refresh();
+    }
     protected override void OnPaint(PaintEventArgs e){
         var g=e.Graphics;
+        if(firstFrame!=null){
+            if(firstFrame.Size==ClientSize)g.DrawImageUnscaled(firstFrame,0,0);
+            else g.DrawImage(firstFrame,ClientRectangle);
+            return;
+        }
         g.Clear(BackColor);
         g.SmoothingMode=SmoothingMode.AntiAlias;
         g.TranslateTransform(ClientSize.Width/2f,ClientSize.Height/2f);
@@ -48,7 +58,10 @@ internal sealed class StartupScreen : Control {
         }
     }
     protected override void Dispose(bool disposing){
-        if(disposing){title.Dispose();info.Dispose();}
+        if(disposing){
+            if(firstFrame!=null){firstFrame.Dispose();firstFrame=null;}
+            title.Dispose();info.Dispose();
+        }
         base.Dispose(disposing);
     }
 }
