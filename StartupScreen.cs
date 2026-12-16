@@ -5,18 +5,20 @@ using System.Windows.Forms;
 
 // An opaque native surface is present before WebView2 or the catalog starts.
 internal sealed class StartupScreen : Control {
-    readonly Timer clock=new Timer {Interval=38};
     readonly Font title=new Font("Segoe UI",24,FontStyle.Bold);
     readonly Font info=new Font("Segoe UI",11,FontStyle.Regular);
-    float phase;
     internal StartupScreen(){
         Text="Loading";
         Dock=DockStyle.Fill;
         BackColor=Color.FromArgb(16,47,69);
         SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|
                  ControlStyles.Opaque|ControlStyles.ResizeRedraw,true);
-        clock.Tick+=(s,e)=>{phase=(phase+6)%360;Invalidate();};
-        if(SystemInformation.IsMenuAnimationEnabled)clock.Start();
+    }
+    protected override void OnSizeChanged(EventArgs args){
+        base.OnSizeChanged(args);
+        // Finish the new centred frame during the resize, before Windows can
+        // present a cropped copy of the previous client area.
+        if(IsHandleCreated&&Visible)Refresh();
     }
     protected override void OnPaint(PaintEventArgs e){
         var g=e.Graphics;
@@ -32,7 +34,7 @@ internal sealed class StartupScreen : Control {
         using(var align=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
             aqua.StartCap=aqua.EndCap=white.StartCap=white.EndCap=LineCap.Round;
             g.DrawEllipse(ring,-48,-98,96,96);
-            g.DrawArc(aqua,-48,-98,96,96,phase,95);
+            g.DrawArc(aqua,-48,-98,96,96,-70,95);
             g.DrawEllipse(white,-6,-78,12,12);
             g.DrawLine(white,0,-66,0,-27);
             g.DrawLine(white,-13,-57,13,-57);
@@ -46,7 +48,7 @@ internal sealed class StartupScreen : Control {
         }
     }
     protected override void Dispose(bool disposing){
-        if(disposing){clock.Dispose();title.Dispose();info.Dispose();}
+        if(disposing){title.Dispose();info.Dispose();}
         base.Dispose(disposing);
     }
 }

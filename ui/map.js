@@ -157,7 +157,7 @@ const chart=(()=>{
  function schedule(){if(!frame)frame=requestAnimationFrame(now=>{
   frame=null;
   if(flight)advance(now);
-  if(mode==='map')draw();
+  if(mode==='map'&&geo)draw();
   if(flight)schedule();
  })}
  function groups(){

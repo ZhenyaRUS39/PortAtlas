@@ -213,6 +213,7 @@ function settings(){
  <div id="folderError">${valid?'':'Archive unavailable. Choose the folder location.'}</div>
  <footer>${btn('cancel',null,'Cancel')}<button type="submit" class="primary">Connect and rescan</button></footer>`;
  $$('#selectRoot button[data-a]').forEach(b=>b.type='button');
+ $('#settings').toggleAttribute('data-initial',!document.documentElement.dataset.ready);
  $('#settings').showModal();
 }
 function changeSide(){$('aside').inert=document.body.classList.toggle('wide');bar()}

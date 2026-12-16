@@ -16,8 +16,9 @@ using Microsoft.Web.WebView2.WinForms;
 internal sealed class Atlas : Form {
     const string Home = "https://portatlas.invalid/";
     readonly string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PortAtlas2024-Public");
-    readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
+    readonly WebView2 web = new WebView2 { TabStop = false };
     readonly StartupScreen splash = new StartupScreen();
+    bool preparingFrame;
     readonly ZipArchive assets = new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("assets"));
     readonly JavaScriptSerializer json = new JavaScriptSerializer {MaxJsonLength=8000000};
     ArchiveIndex active,draft;
@@ -41,16 +42,30 @@ internal sealed class Atlas : Form {
         Width = 1440; Height = 940;
         MinimumSize = new System.Drawing.Size(850,570);
         WindowState = FormWindowState.Maximized;
-        BackColor=web.DefaultBackgroundColor=splash.BackColor;
+        BackColor=web.BackColor=web.DefaultBackgroundColor=splash.BackColor;
+        ClientSizeChanged+=PositionPreview;
+        PositionPreview(this,EventArgs.Empty);
         Controls.Add(web);
         Controls.Add(splash);
-        splash.BringToFront();
 #if TEST
         Opacity=0; ShowInTaskbar=false;
         profile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"qa-profile");
 #endif
         FormClosing+=(s,e)=>{if(scanning!=null)scanning.Cancel();};
         Shown+=Setup;
+    }
+    // WebView2 must remain visible for Chromium to render animation frames.
+    // Keep its full-sized child window outside the client area until ready.
+    void PositionPreview(object sender,EventArgs args){
+        if(ClientSize.Width>0&&ClientSize.Height>0)
+            web.Bounds=new System.Drawing.Rectangle(-ClientSize.Width,0,ClientSize.Width,ClientSize.Height);
+    }
+    protected override void OnVisibleChanged(EventArgs args){
+        if(Visible&&splash!=null&&!splash.IsDisposed){
+            splash.CreateControl();
+            splash.Refresh();
+        }
+        base.OnVisibleChanged(args);
     }
     void LoadCatalog(){
         Directory.CreateDirectory(profile);
@@ -62,11 +77,21 @@ internal sealed class Atlas : Form {
             catch(Exception ex) { Debug.WriteLine(ex.Message); }
         }
     }
-    void Reveal(){
-        if(splash.IsDisposed||IsDisposed)return;
-        web.BringToFront();
+    async Task Reveal(){
+        if(preparingFrame||splash.IsDisposed||IsDisposed)return;
+        preparingFrame=true;
+        // Wait for Chromium to deliver a composited frame after the map draw.
+        // Nothing is written to disk or sent outside the app.
+        try {
+            using(var frame=new MemoryStream())
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg,frame);
+        }catch(Exception error){Debug.WriteLine(error.Message);}
+        if(IsDisposed||splash.IsDisposed)return;
+        ClientSizeChanged-=PositionPreview;
+        web.Dock=DockStyle.Fill;
+        web.TabStop=true;
         splash.Dispose();
-        web.Focus();
+        if(ContainsFocus||Form.ActiveForm==this)web.Focus();
     }
     async void Setup(object sender,EventArgs args) {
         try {
@@ -77,7 +102,15 @@ internal sealed class Atlas : Form {
             var catalog=Task.Run((Action)LoadCatalog);
             var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(profile,"view"),new CoreWebView2EnvironmentOptions(options));
             if(IsDisposed)return;
-            await web.EnsureCoreWebView2Async(env);
+            // Set the background before the native controller is constructed.
+            // Older runtimes still have the matching WinForms background.
+            CoreWebView2ControllerOptions controller=null;
+            try{
+                controller=env.CreateCoreWebView2ControllerOptions();
+                controller.DefaultBackgroundColor=splash.BackColor;
+            }catch(NotImplementedException){controller=null;}
+            if(controller==null)await web.EnsureCoreWebView2Async(env);
+            else await web.EnsureCoreWebView2Async(env,controller);
             await catalog;
             if(IsDisposed)return;
             core=web.CoreWebView2;
@@ -94,12 +127,15 @@ internal sealed class Atlas : Form {
             core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All,CoreWebView2WebResourceRequestSourceKinds.All);
             core.WebResourceRequested+=Serve;
             core.WebMessageReceived+=Command;
-            core.NavigationCompleted+=(s,e)=>{
-                if(!e.IsSuccess&&!splash.IsDisposed)Reveal();
-            };
             core.Navigate(Home);
-            await Task.Delay(20000);
-            if(!IsDisposed&&!splash.IsDisposed)Reveal();
+            // A minimized WebView may suspend requestAnimationFrame entirely.
+            int elapsed=0;
+            while(!IsDisposed&&!splash.IsDisposed){
+                await Task.Delay(1000);
+                if(IsDisposed||splash.IsDisposed)return;
+                if(WindowState==FormWindowState.Minimized){elapsed=0;continue;}
+                if(++elapsed>=30)throw new TimeoutException("The map did not finish loading.");
+            }
         } catch(Exception ex) {
             if(IsDisposed)return;
             MessageBox.Show("Startup failed. Check WebView2 and the catalog.\n\n"+ex.Message,Text);
@@ -153,7 +189,7 @@ internal sealed class Atlas : Form {
         try {
             var msg=json.Deserialize<Dictionary<string,string>>(e.WebMessageAsJson);
             var cmd=msg["cmd"];
-            if(cmd=="ready"){Reveal();return;}
+            if(cmd=="ready"){await Reveal();return;}
             if(cmd=="init"){
                 if(scanning!=null)scanning.Cancel();
                 var current=active;

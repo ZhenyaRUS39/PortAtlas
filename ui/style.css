@@ -218,6 +218,8 @@ footer{display:flex;justify-content:flex-end;gap:10px}
 @keyframes appear{from{opacity:0;transform:translateY(6px) scale(.988)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 html{view-transition-name:none}
+html:not([data-ready]) body{background:var(--nav)}
+#settings[data-initial],#settings[data-initial]::backdrop{animation:none}
 ::view-transition{pointer-events:none}
 ::view-transition-group(pane){animation:none;overflow:hidden}
 ::view-transition-old(pane){animation:none;mix-blend-mode:normal}
