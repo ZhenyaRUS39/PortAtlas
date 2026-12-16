@@ -1,4 +1,4 @@
-Port Atlas 2024   |   v1.1.3   |   Windows x64
+Port Atlas 2024   |   v1.2.0   |   Windows x64
 
 Extract the entire ZIP into one folder. Keep the three DLLs beside PortAtlas.exe.
 The viewer requires .NET Framework 4.8 and Microsoft Edge WebView2 Runtime.
@@ -13,7 +13,10 @@ index in place. After indexing, the program starts directly on the map.
 Finding a port
 
 Expand a country or press Ctrl+K to find a port, country or UN/LOCODE.
-A numbered circle on the map represents several ports. Pick one from the group.
+Click a numbered circle on the map to expand the group. Select an anchor or
+its label to open Port Info. The labels show group members in alphabetical
+order. Use the arrows above the map to see more ports, or choose Zoom to group.
+Click the orange centre or press Esc to collapse the group.
 Select the star beside a port to save it to Favourites. Drag the divider to
 resize the list. Use Alt+Left or Alt+Right to go back or forward.
 

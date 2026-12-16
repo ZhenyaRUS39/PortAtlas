@@ -79,7 +79,7 @@ function bar(){
  let title='',actions='';
  if(mode==='map'){
   title=icon('Earth',17)+'<strong>Port map</strong>';
-  actions='<span class="subtle note">Select a port to open Port Info</span>';
+  actions=chart.groupControls()||'<span class="subtle note">Select a port to open Port Info</span>';
  }else if(mode==='docs'){
   const line=item.country.iso?[catalog.references.find(e=>e.name===sections[0]),item].filter(Boolean):item.line;
   title=line.map(e=>e.dir?btn('doc-'+e.id,null,label(e),label(e),'crumb'):`<strong class="crumb">${esc(e.name)}</strong>`).join(icon('ChevronRight',14));
@@ -142,6 +142,7 @@ function state(){return {mode,port,item,gpage,docQuery}}
 function render(reveal=false){
  disposeViewer();disposeViewer=()=>{};viewer.action=null;
  const stamp=++revision;
+ if(mode!=='map')chart.close();
  header();tree(reveal);bar();
  $('#map').hidden=mode!=='map';$('#content').hidden=mode==='map';
  $('#content').onwheel=null;$('#content').replaceChildren();$('#content').scrollTop=0;
@@ -374,7 +375,10 @@ async function start(data){
   if(ev.target.matches('input,textarea'))return;
   if(ev.altKey&&ev.key==='ArrowLeft')action('undo');
   if(ev.altKey&&ev.key==='ArrowRight')action('redo');
-  if(ev.key==='Escape'){if(document.body.classList.contains('wide'))changeSide();else if(mode==='map')chart.close();else if(isGallery()&&item)action(mode)}
+  if(ev.key==='Escape'){
+   if(mode==='map'&&chart.close())return;
+   if(document.body.classList.contains('wide'))changeSide();else if(isGallery()&&item)action(mode);
+  }
  });
  $('#split').onpointerdown=ev=>{
   const split=ev.currentTarget;split.setPointerCapture(ev.pointerId);

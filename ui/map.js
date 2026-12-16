@@ -3,11 +3,46 @@ function coord(x,ns){
  return Math.floor(m/60)+'°'+String(m%60).padStart(2,'0')+'′'+(ns?(x>=0?'N':'S'):(x>=0?'E':'W'));
 }
 const pointLabel=p=>[p.code,coord(p.lat,true)+'  '+coord(p.lon,false)].filter(Boolean).join('   ·   ');
+// Place the round end of each label on an arc. Reserve the footprint of the
+// zoom controls and fold the fan to one side near a map edge.
+function portFanLayout(x,y,w,h,count,tools){
+ const slots=[],sides=[];
+ for(const dir of [-1,1]){
+  const room=(dir<0?x:w-x)-12;
+  if(room<210)continue;
+  let top=35,bottom=h-35;
+  if(tools&&tools.left<x+(dir>0?365:0)&&tools.right>x-(dir<0?365:0)){
+   if(tools.top<h/2)top=tools.bottom+34;
+   else bottom=tools.top-34;
+  }
+  const rows=Math.max(0,Math.min(6,1+Math.floor((bottom-top)/59)));
+  if(rows)sides.push({dir,room,top,bottom,rows});
+ }
+ const capacity=sides.reduce((n,s)=>n+s.rows,0);
+ let remaining=Math.min(count,capacity);
+ for(const [i,s] of sides.entries()){
+  const other=sides[i+1]?.rows||0;
+  const n=Math.min(s.rows,Math.max(remaining-other,Math.ceil(remaining/2)));
+  if(!n)continue;
+  remaining-=n;
+  const step=Math.min(106,340/Math.max(1,n-1),(s.bottom-s.top)/Math.max(1,n-1));
+  const start=Math.max(s.top,Math.min(y-step*(n-1)/2,s.bottom-step*(n-1)));
+  const radius=Math.max(58,Math.min(155,s.room-174));
+  const width=Math.min(216,s.room-radius+23);
+  for(let j=0;j<n;j++){
+   const cy=Math.round(start+j*step);
+   const inset=Math.min(1,Math.abs(cy-y)/180)**2*Math.min(62,radius-55);
+   const cx=Math.round(x+s.dir*(radius-inset));
+   slots.push({x:cx,y:cy,width,left:s.dir<0?cx+23-width:cx-23,west:s.dir<0});
+  }
+ }
+ return {capacity,slots};
+}
 const chart=(()=>{
  const rad=Math.PI/180;
  const project=y=>Math.asinh(Math.tan(y*.8*rad))/(.8*rad);
  const inverse=y=>Math.atan(Math.sinh(y*.8*rad))/(.8*rad);
- let canvas,ctx,w,h,pan,hit=[],scale,cx=0,cy=0,z=1,selected=null,filtered,hover,frame,geo,fine,pending=false,cluster=null,showDetails=false;
+ let canvas,ctx,w,h,pan,hit=[],scale,cx=0,cy=0,z=1,selected=null,filtered,hover,frame,geo,fine,pending=false,fan=null;
  const X=lon=>(lon-cx)*scale+w/2,Y=y=>(cy-y)*scale+h/2;
  const lng=x=>cx+(x-w/2)/scale,lat=y=>cy-(y-h/2)/scale;
  const px=p=>X(p.lon),py=p=>Y(p.y);
@@ -70,8 +105,16 @@ const chart=(()=>{
   canvas.addEventListener('contextrestored',schedule);
   update();
   const ready=loadMap();
-  new ResizeObserver(()=>{if(mode==='map')schedule()}).observe(canvas);
-  canvas.onwheel=ev=>{ev.preventDefault();zoom(targetZoom()*Math.exp(-ev.deltaY*.0017),ev.offsetX,ev.offsetY)};
+  new ResizeObserver(()=>{
+   if(mode!=='map')return;
+   if(fan&&(w!==canvas.clientWidth||h!==canvas.clientHeight))close();
+   schedule();
+  }).observe(canvas);
+  canvas.onwheel=$('#portFan').onwheel=ev=>{
+   ev.preventDefault();
+   const rect=canvas.getBoundingClientRect();
+   zoom(targetZoom()*Math.exp(-ev.deltaY*.0017),ev.clientX-rect.left,ev.clientY-rect.top);
+  };
   canvas.onpointerdown=ev=>{
    if(ev.button!==0)return;
    flight=null;
@@ -88,6 +131,7 @@ const chart=(()=>{
    if(pos)pos.textContent=coord(clamp(inverse(lat(y)),-90,90),true)+'   '+coord(clamp(lng(x),-180,180),false);
    const item=flight?null:find(x,y);
    canvas.style.cursor=item?'pointer':'grab';
+   if(fan)return;
    if(item&&hover!==item){
     hover=item;const p=item.list[0],m=$('#hover');
     m.innerHTML=item.list.length===1?`<b>${esc(p.name)}</b> · ${esc(region(p))}<small>${pointLabel(p)}</small>`:`<b>Ports in group · ${item.list.length}</b><small>${esc(item.list.slice(0,3).map(p=>p.name).join(', '))}${item.list.length>3?'…':''}</small>`;
@@ -99,9 +143,9 @@ const chart=(()=>{
   canvas.onpointerup=ev=>{
    const last=pan;pan=null;if(!last||last.drag)return;
    const it=find(ev.offsetX,ev.offsetY);hideHover();
-   if(!it){if(cluster)close();else zoom(z*1.7,ev.offsetX,ev.offsetY);return}
+   if(!it){if(!close())zoom(z*1.7,ev.offsetX,ev.offsetY);return}
    if(it.list.length===1){selected=it.list[0];openPoint(selected)}
-   else {cluster=it.list;showDetails=false;popup()}
+   else expand(it);
   };
   canvas.onkeydown=ev=>{
    if(ev.key==='+'||ev.key==='=')zoom(targetZoom()*1.5);
@@ -152,7 +196,71 @@ const chart=(()=>{
  }
  function reset(){close();hideHover();selected=null;moveTo(0,0,1)}
  function hideHover(){hover=null;$('#hover').hidden=true}
- function close(){cluster=null;$('#popup').hidden=true}
+ function close(){
+  const popup=$('#popup'),layer=$('#portFan');
+  const open=!!fan||!popup.hidden;
+  popup.hidden=true;
+  if(fan){
+   const restoreFocus=layer.contains(document.activeElement)||document.activeElement.closest('.fanTools');
+   fan=null;layer.hidden=true;layer.replaceChildren();
+   if(mode==='map'){
+    bar();schedule();
+    if(restoreFocus)canvas.focus({preventScroll:true});
+   }
+  }
+  return open;
+ }
+ function expand(group){
+  $('#popup').hidden=true;
+  const x=clamp(group.x,24,w-24),y=clamp(group.y,24,h-24);
+  const list=[...group.list].sort((a,b)=>a.name.localeCompare(b.name,'en')||(a.code||'').localeCompare(b.code||''));
+  const t=$('#chartTools');
+  const tools={left:t.offsetLeft,right:t.offsetLeft+t.offsetWidth,top:t.offsetTop,bottom:t.offsetTop+t.offsetHeight};
+  fan={x,y,list,tools,offset:0};
+  fanPage(0);
+  schedule();
+ }
+ function groupControls(){
+  if(!fan)return '';
+  const {list,offset,capacity}=fan,end=Math.min(offset+capacity,list.length);
+  const page=list.length>capacity;
+  const arrow=(name,ic,title,disabled)=>page?
+   `<button data-a="${name}" title="${title}" aria-label="${title}"${disabled?' disabled':''}>${icon(ic)}</button>`:'';
+  return `<div class="fanTools">
+   ${arrow('groupPrev','ChevronLeft','Previous ports',!offset)}
+   <span role="status">${page?`${offset+1}–${end} of `:''}${list.length} ports</span>
+   ${arrow('groupNext','ChevronRight','Next ports',end===list.length)}
+   ${btn('zoomGroup','ZoomIn',w<680?'':'Zoom to group','Zoom to group')}
+   ${btn('close','X','','Close group (Esc)')}
+  </div>`;
+ }
+ function fanPage(step){
+  const {list,x,y,tools}=fan;
+  const offset=fan.offset+step*(fan.capacity||0);
+  if(offset<0||offset>=list.length)return;
+  const {slots,capacity}=portFanLayout(x,y,w,h,list.length-offset,tools);
+  fan.offset=offset;fan.capacity=capacity;
+  const layer=$('#portFan');
+  layer.innerHTML=`<button class="fanHub" data-a="close" title="Close group (Esc)" aria-label="Close group of ${list.length} ports" style="left:${x}px;top:${y}px">${list.length}</button>`+
+   slots.map((s,i)=>{
+    const p=list[offset+i],sub=[region(p),p.code].filter(Boolean).join(' · ');
+    return `<div class="spoke" style="--delay:${i*12}ms">
+     <svg aria-hidden="true"><line x1="${x}" y1="${y}" x2="${s.x}" y2="${s.y}" pathLength="1"/></svg>
+     <button class="fanPort${s.west?' west':''}" data-a="point-${points.indexOf(p)}"
+       style="left:${s.left}px;top:${s.y-23}px;width:${s.width}px"
+       title="${esc(p.name)} · ${esc(sub)}" aria-label="${esc(p.name)}, ${esc(sub)}">
+      <span class="fanPin">${icon('Anchor',19)}</span>
+      <span class="fanLabel"><strong>${esc(p.name)}</strong>
+       <small>${flag(p.country)}<span>${esc(region(p))}</span>${p.code?' · '+esc(p.code):''}</small></span>
+     </button></div>`;
+   }).join('');
+  layer.hidden=false;
+  bar();
+  if(step){
+   const next=$('.fanTools [data-a="'+(step>0?'groupNext':'groupPrev')+'"]');
+   (next?.disabled?$('.fanPort'):next)?.focus({preventScroll:true});
+  }else $('.fanHub').focus({preventScroll:true});
+ }
  function find(x,y){return hit.find(c=>Math.hypot(c.x-x,c.y-y)<Math.max(10,c.r+3))}
  function schedule(){if(!frame)frame=requestAnimationFrame(now=>{
   frame=null;
@@ -219,6 +327,8 @@ const chart=(()=>{
    ctx.letterSpacing='0px';
   }
   hit=groups();
+  ctx.save();
+  if(fan)ctx.globalAlpha=.2;
   const circle=(x,y,r,fill)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()};
   for(const g of hit){
    const n=g.list.length,sel=g.list.includes(selected);
@@ -230,7 +340,7 @@ const chart=(()=>{
     ctx.font='600 12px "Segoe UI"';ctx.fillStyle='white';ctx.fillText(String(n),x,y-.3);
    }else circle(x,y,1.5,'white');
   }
-  if(z>=6||filtered.length<18){
+  if(!fan&&(z>=6||filtered.length<18)){
    const boxes=hit.map(g=>[g.x-g.r-1,g.y-g.r-1,g.x+g.r+1,g.y+g.r+1]);
    ctx.font='600 12px "Segoe UI"';ctx.textAlign='left';
    for(const g of hit)if(g.list.length===1){
@@ -239,6 +349,7 @@ const chart=(()=>{
     ctx.lineWidth=3;ctx.strokeStyle='#ffffffed';ctx.strokeText(p.name,x,y);ctx.fillStyle='#14394d';ctx.fillText(p.name,x,y);boxes.push([x,y-8,r,y+8]);
    }
   }
+  ctx.restore();
   if($('#zoomOut'))$('#zoomOut').disabled=z===1;
  }
  function framePoints(list){
@@ -251,17 +362,13 @@ const chart=(()=>{
  function focus(e,p){
   close();hideHover();filtered=points;selected=p||null;
   if(p){
-   framePoints([selected]);cluster=[selected];showDetails=true;popup();
+   framePoints([selected]);popup(selected);
   }else framePoints(e.area||[]);
  }
- function popup(){
+ function popup(p){
   const box=$('#popup');box.hidden=false;
-  const list=[...cluster].sort((a,b)=>a.name.localeCompare(b.name));
-  const p=list[0];
-  const title=showDetails?esc(p.name):'Ports in group'+' · '+list.length;
-  box.innerHTML=`<div class="popHead"><strong>${title}</strong>${btn('close','X','','Close')}</div>`+
-   (showDetails?`<div class="popInfo">${flag(p.country)} ${esc(region(p))}<p>${esc(pointLabel(p))}</p>${p.check?`<p class="warn">${warning(p)}<br>UN/LOCODE · ${coord(p.check.lat,true)} ${coord(p.check.lon,false)}</p>`:p.file?'':'<p>UN/LOCODE 2024-1</p>'}${btn('point-'+points.indexOf(p),'FileText','Port Info',p.name,'primary')}</div>`:
-    btn('zoomGroup','ZoomIn','Zoom to group')+`<div class="groupList">${list.map(p=>`<button data-a="point-${points.indexOf(p)}">${flag(p.country)}<span>${esc(p.name)}<small>${esc(region(p))}</small></span><small>${esc(p.code)}</small></button>`).join('')}</div>`);
+  box.innerHTML=`<div class="popHead"><strong>${esc(p.name)}</strong>${btn('close','X','','Close')}</div>
+   <div class="popInfo">${flag(p.country)} ${esc(region(p))}<p>${esc(pointLabel(p))}</p>${p.check?`<p class="warn">${warning(p)}<br>UN/LOCODE · ${coord(p.check.lat,true)} ${coord(p.check.lon,false)}</p>`:p.file?'':'<p>UN/LOCODE 2024-1</p>'}${btn('point-'+points.indexOf(p),'FileText','Port Info',p.name,'primary')}</div>`;
  }
  function filter(){
   close();hideHover();selected=null;
@@ -269,8 +376,8 @@ const chart=(()=>{
   const ids=new Set(matches.filter(p=>p.lat!==null));
   filtered=Array.from(ids);framePoints(filtered);
  }
- function show(keep=false){
-  resize();if(!keep)close();else if(cluster)popup();hideHover();
+ function show(){
+  resize();close();hideHover();
   if(!$('#q').value.trim())filtered=points;
   canvas.setAttribute('aria-label','Port map. Arrow keys pan, plus and minus zoom.');
   $('#chartTools').innerHTML=btn('zoomIn','Plus','','Zoom in')+btn('zoomOut','Minus','','Zoom out').replace('<button','<button id="zoomOut"')+btn('world','Earth','','World view');
@@ -282,8 +389,10 @@ const chart=(()=>{
   if(cmd==='zoomOut')zoom(targetZoom()/1.6);
   if(cmd==='world'){resetSearch();tree();filtered=points;reset()}
   if(cmd==='close')close();
-  if(cmd==='zoomGroup'){framePoints(cluster);close()}
+  if(cmd==='zoomGroup'&&fan){framePoints(fan.list);close()}
+  if(cmd==='groupPrev'&&fan)fanPage(-1);
+  if(cmd==='groupNext'&&fan)fanPage(1);
   if(cmd==='point'){selected=points[id];openPoint(selected)}
  }
- return {init,update,show,action,close,focus,filter};
+ return {init,update,show,action,close,focus,filter,groupControls};
 })();

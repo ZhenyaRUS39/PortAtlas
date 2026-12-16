@@ -6,11 +6,11 @@ Port Atlas is an offline English-language viewer for **World Ports Info 2024**. 
 
 ## Screenshots
 
-[![World port map and list of countries](docs/screenshots/world.png)](docs/screenshots/world.png)
+[![Numbered group expanded into clickable ports](docs/screenshots/group.png)](docs/screenshots/group.png)
 
-| Rotterdam on the map | Port Info | Port Scheme |
-| :---: | :---: | :---: |
-| [![Selected location](docs/screenshots/region.png)](docs/screenshots/region.png) | [![Sample port card](docs/screenshots/viewer.png)](docs/screenshots/viewer.png) | [![Sample port diagrams](docs/screenshots/gallery.png)](docs/screenshots/gallery.png) |
+| World map | Rotterdam on the map | Port Info | Port Scheme |
+| :---: | :---: | :---: | :---: |
+| [![World port map and list of countries](docs/screenshots/world.png)](docs/screenshots/world.png) | [![Selected location](docs/screenshots/region.png)](docs/screenshots/region.png) | [![Sample port card](docs/screenshots/viewer.png)](docs/screenshots/viewer.png) | [![Sample port diagrams](docs/screenshots/gallery.png)](docs/screenshots/gallery.png) |
 
 *Click a screenshot to enlarge it. The card and diagrams are demonstration material.*
 
@@ -18,7 +18,11 @@ Port Atlas is an offline English-language viewer for **World Ports Info 2024**. 
 
 1. Extract the entire ZIP. Leave all three DLLs beside `PortAtlas.exe`.
 2. Run `PortAtlas.exe`, choose the root folder containing the country directories and reference collections, then select **Connect and rescan**. The first scan may take several minutes.
-3. Expand a country or use **Ctrl+K** to search the port list. On the map, select a marker or pick a port from a numbered group. Both routes open the same port card.
+3. Expand a country or use **Ctrl+K** to search the port list. You can also select a port directly on the map.
+
+Click a **numbered circle** to see the ports in that group. Each line ends at a clickable anchor and port name. Select either to open **Port Info**, even when two ports share the same coordinates. The labels fan out for readability and do not indicate geographic positions.
+
+For large groups, use the arrows above the map to see more ports or choose **Zoom to group** to take a closer look. Click the orange centre or press **Esc** to collapse the group.
 
 ## Working with a port
 
@@ -54,7 +58,7 @@ To build from source, use PowerShell 7, Node.js 22.13 or later with npm, and Pyt
 npm install --ignore-scripts --omit=optional
 ./tools/restore-webview.ps1
 ./build.ps1 -WebView2 "$PWD\.local\webview2"
-node --test tools/test-cards.cjs tools/test-ports.cjs tools/test-navigation.cjs
+node --test tools/test-cards.cjs tools/test-ports.cjs tools/test-navigation.cjs tools/test-map.cjs
 python tools/verify.py
 ```
 

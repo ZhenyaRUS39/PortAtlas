@@ -102,14 +102,38 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;background:white}
 #hover small{display:block;margin-top:3px;color:#cfe3e9}
 #popup{position:absolute;top:18px;left:18px;width:min(315px,53%);background:#fff;box-shadow:0 5px 22px #14344830;border-radius:11px;overflow:hidden;padding:7px 0 10px}
 .popHead{padding:2px 9px 3px 16px;justify-content:space-between;font-size:17px}
-#popup>button{margin:0 10px 6px;color:var(--teal)}
 .popInfo{padding:4px 16px 6px}
 .popInfo .flag{margin-right:6px}
 .popInfo p,.meta{color:var(--muted)}
-.groupList{max-height:min(44vh,410px);overflow:auto;border-top:1px solid var(--line)}
-.groupList button{width:100%;text-align:left;padding:9px 15px;justify-content:flex-start;gap:11px;border-radius:0}
-.groupList small{display:block}
-.groupList button>small{margin-left:auto}
+#portFan{position:absolute;inset:0 0 38px;pointer-events:none;isolation:isolate}
+.spoke>svg{position:absolute;inset:0;width:100%;height:100%}
+.spoke line{stroke:#08786f;stroke-width:2;stroke-linecap:round}
+.fanHub,.fanPort{position:absolute;pointer-events:auto;z-index:1}
+.fanHub{z-index:1;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;border:3px solid white;background:#cf541f;color:white;font-weight:700;box-shadow:0 0 0 7px #dd652b32,0 3px 9px #43241138}
+.fanHub:hover{background:#b43d13}
+.fanPort{height:46px;padding:4px 13px 4px 4px;gap:9px;background:white;border-radius:24px 10px 10px 24px;box-shadow:0 0 0 1px #1b697442,0 3px 12px #143e5524;text-align:left;justify-content:flex-start;transform-origin:23px center}
+.fanPort.west{flex-direction:row-reverse;padding:4px 4px 4px 13px;text-align:right;border-radius:10px 24px 24px 10px;transform-origin:calc(100% - 23px) center}
+.fanPin{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:white;background:#04796e}
+.fanLabel{min-width:0}
+.fanLabel strong,.fanLabel small span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fanLabel strong{font-weight:650;font-size:14px}
+.fanLabel small{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11.5px;margin-top:1px}
+.west .fanLabel small{justify-content:flex-end}
+.fanLabel .flag{width:14px;height:10.5px}
+.fanPort:hover,.fanPort:focus-visible{background:#fff8ef;box-shadow:0 0 0 2px #d15b25,0 4px 12px #173e5526}
+.spoke:is(:hover,:focus-within) .fanPin{background:#cf541f}
+.spoke:is(:hover,:focus-within) line{stroke:#cf541f;stroke-width:3}
+.fanTools{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px}
+.fanTools span{min-width:82px;text-align:center;font-weight:600}
+.fanTools [data-a=zoomGroup]{background:var(--sea);color:#006458;margin-inline:6px;font-weight:600}
+.fanTools [data-a=zoomGroup]:hover{background:#c6eee4}
+@media(prefers-reduced-motion:no-preference){
+ .spoke line{stroke-dasharray:1;animation:extendLine .18s ease-out var(--delay) both}
+ .fanPort{animation:showPort .18s ease-out calc(75ms + var(--delay)) both}
+ .fanPin,.spoke line{transition:background-color .13s,stroke .13s}
+}
+@keyframes extendLine{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes showPort{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
 .listing{padding:26px 34px 40px;background:white;min-height:100%}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));column-gap:26px}
 .fileRow{display:flex;align-items:center;border-bottom:1px solid #e6edf0}
