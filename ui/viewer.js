@@ -19,14 +19,21 @@ function table(rows,limit){
  const head=rows.shift()||[],body=$('#paper');
  let currentRows=rows,page=0;
  body.innerHTML=`<div class="tableTop"><input id="inTable" type="search" placeholder="Search table"><small>${esc(limit)}</small><span></span><b id="pageStat"></b>${btn('left','ChevronLeft','','Previous')}${btn('right','ChevronRight','','Next')}</div><div class="scroll"><table><thead><tr>${head.map(x=>'<th>'+esc(x)+'</th>').join('')}</tr></thead><tbody></tbody></table></div>`;
- function draw(){
+ const scroll=body.querySelector('.scroll');
+ function draw(fromBottom=false){
   $('#paper tbody').innerHTML=currentRows.slice(page*120,page*120+120).map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('');
   $('#pageStat').textContent=count(currentRows.length)+' · '+(page+1)+' / '+Math.max(1,Math.ceil(currentRows.length/120));
   $('[data-a=left]').disabled=page===0;$('[data-a=right]').disabled=(page+1)*120>=currentRows.length;
-  $('.scroll').scrollTop=0;
+  scroll.scrollTop=fromBottom?scroll.scrollHeight:0;
  }
  $('#inTable').oninput=ev=>{const val=tr(ev.target.value);currentRows=rows.filter(r=>r.some(x=>tr(String(x)).includes(val)));page=0;draw()};
- viewer.action=a=>{if(a==='left'||a==='right')ash.swap(body,()=>{page+=a==='left'?-1:1;draw()})};
+ function change(step,fromBottom=false){
+  const next=page+step;
+  if(next<0||next*120>=currentRows.length)return;
+  return swapView(body,()=>{page=next;draw(fromBottom)});
+ }
+ scroll.onwheel=pageWheel(scroll,step=>change(step,step<0));
+ viewer.action=a=>{if(a==='left'||a==='right')return change(a==='left'?-1:1)};
  draw();
 }
 async function viewer(e){
@@ -38,7 +45,7 @@ async function viewer(e){
  $('#content').innerHTML=`<div id="viewer">${e.image||isPDF?controls:''}<div id="paper" class="${e.image?'picture':isPDF?'pdf':'data'}"><div class="wait"></div></div><div class="viewFoot">${symbol(e)}<span>${esc(e.name)}</span><small>${esc(e.ext.toUpperCase())} · ${size(e.n)}</small></div></div>`;
  const paper=$('#paper'),note=warning(e.points[0]);
  if(note) $('.viewFoot').insertAdjacentHTML('beforeend',`<button data-a="locate" class="warn" title="${note}">${icon('CircleAlert',16)}${note}</button>`);
- let dead=false,job,doc,task,observer,turn=0,page=positions.get(e.id)||1,total=1,rotation=0,zoom=1,fit=isPDF?'auto':'page',img,drawTimer,textLayer;
+ let dead=false,job,doc,task,observer,turn=0,page=positions.get(e.id)||1,total=1,rotation=0,zoom=1,fit='page',img,drawTimer,textLayer;
  const cancel=new AbortController();
  let player;
  function failed(unsupported=false){
@@ -88,30 +95,37 @@ async function viewer(e){
   $('[data-a=left]').disabled=isPDF?page===1:pic===0;
   $('[data-a=right]').disabled=isPDF?page===total:pic===pics.length-1;
  }
- async function draw(){
+ async function draw(nextPage=page,fromBottom=false){
   if(dead)return;
   const stamp=++turn;
   try {
    task?.cancel();textLayer?.cancel();
-   const sheet=isPDF?await doc.getPage(page):null;
+   const sheet=isPDF?await doc.getPage(nextPage):null;
    if(dead||stamp!==turn)return;
    const angle=((sheet?.rotate||0)+rotation)%360;
    const viewport=sheet?.getViewport({scale:1,rotation:angle});
    const iw=img?.naturalWidth||img?.width,ih=img?.naturalHeight||img?.height;
    const W=isPDF?viewport.width:(angle%180?ih:iw)||900;
    const H=isPDF?viewport.height:(angle%180?iw:ih)||650;
-   if(fit)zoom=Math.max(.005,Math.min((paper.clientWidth-36)/W,fit==='page'?(paper.clientHeight-34)/H:Infinity,e.image&&fit==='page'?1:fit==='auto'?1.5:Infinity));
+   if(fit)zoom=Math.max(.005,Math.min((paper.clientWidth-36)/W,fit==='page'?(paper.clientHeight-34)/H:Infinity,e.image&&fit==='page'?1:Infinity));
    const width=W*zoom,height=H*zoom;
-   if(isPDF)positions.set(e.id,page);
-   pages();$('#pct').textContent=Math.round(zoom*100)+'%';
    const wrap=document.createElement('div');wrap.className='sheet';wrap.style.width=width+'px';wrap.style.height=height+'px';
-   paper.replaceChildren(wrap);paper.scrollTop=0;paper.scrollLeft=0;
+   function present(){
+    if(dead||stamp!==turn)return;
+    page=nextPage;
+    if(isPDF)positions.set(e.id,page);
+    pages();$('#pct').textContent=Math.round(zoom*100)+'%';
+    paper.replaceChildren(wrap);paper.scrollTop=fromBottom?paper.scrollHeight:0;paper.scrollLeft=0;
+   }
    if(isPDF){
+    // Keep the previous sheet visible until the new canvas has been painted.
     const vp=sheet.getViewport({scale:zoom,rotation:angle}),cv=document.createElement('canvas');
     const dpi=Math.min(Math.max(1.45,devicePixelRatio),Math.sqrt(15000000/width/height),10000/Math.max(width,height));
     cv.width=Math.ceil(width*dpi);cv.height=Math.ceil(height*dpi);wrap.append(cv);
     task=sheet.render({canvasContext:cv.getContext('2d'),viewport:vp,transform:[dpi,0,0,dpi,0,0]});
     await task.promise;if(dead||stamp!==turn)return;
+    if(nextPage!==page)await swapView(paper,present);else present();
+    if(dead||stamp!==turn||!wrap.isConnected)return;
     const overlay=document.createElement('div');overlay.className='textLayer';
     overlay.style.setProperty('--scale-factor',zoom);overlay.style.setProperty('--total-scale-factor',zoom*sheet.userUnit);
     wrap.append(overlay);
@@ -120,12 +134,13 @@ async function viewer(e){
    }else{
     img.style.width=(angle%180?height:width)+'px';img.style.height=(angle%180?width:height)+'px';
     img.style.transform=`translate(-50%,-50%) rotate(${angle}deg)`;wrap.append(img);
+    present();
    }
   }catch(error){if(!dead&&stamp===turn){console.error(error);failed()}}
  }
- function changePage(n){
-  if(n<1||n>total||dead)return;
-  return ash.swap(paper,()=>{if(!dead){page=n;return draw()}});
+ function changePage(n,fromBottom=false){
+  if(n<1||n>total||n===page||dead)return;
+  return draw(n,fromBottom);
  }
  function control(a){
   if(a==='full'){changeSide();return}
@@ -172,8 +187,10 @@ async function viewer(e){
    const initialW=paper.clientWidth,initialH=paper.clientHeight;
    let prev=initialW+':'+initialH;
    observer=new ResizeObserver(()=>{const next=paper.clientWidth+':'+paper.clientHeight;if(prev!==next&&fit){clearTimeout(drawTimer);drawTimer=setTimeout(draw,120)}prev=next});observer.observe(paper);
+   const wheelPage=pageWheel(paper,step=>changePage(page+step,step<0));
    paper.onwheel=ev=>{
-    if(!ev.deltaY||(!img&&!ev.ctrlKey))return;
+    if(!ev.deltaY||dead)return;
+    if(isPDF&&!ev.ctrlKey)return wheelPage(ev);
     ev.preventDefault();
     if(!img){control(ev.deltaY<0?'plus':'minus');return}
     const before=$('.sheet').getBoundingClientRect();

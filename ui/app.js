@@ -144,7 +144,7 @@ function render(reveal=false){
  const stamp=++revision;
  header();tree(reveal);bar();
  $('#map').hidden=mode!=='map';$('#content').hidden=mode==='map';
- $('#content').replaceChildren();$('#content').scrollTop=0;
+ $('#content').onwheel=null;$('#content').replaceChildren();$('#content').scrollTop=0;
  if(mode==='map'){chart.show();if($('#q').value.trim())chart.filter();return}
  if(mode==='docs'&&item.dir)return library();
  if(mode==='info'&&!item)return summary();
@@ -158,7 +158,7 @@ function go(next,track=true,after){
   if(port)expanded.add(port.country.iso);
   const ready=render(true);after?.();return ready;
  };
- return ash.swap($('main'),change);
+ return swapView($('main'),change);
 }
 function openPoint(p){
  if(!p)return;
@@ -269,9 +269,9 @@ async function previewChart(e,canvas){
  }catch{if(canvas.isConnected)canvas.replaceWith('PDF')}
  finally{await task?.destroy().catch(()=>{})}
 }
-async function gallery(stamp){
+async function gallery(stamp,fromBottom=false){
  const p=port,kind=mode,box=$('#content');
- box.innerHTML='<div class="loadingMedia"><div class="wait"></div>Loading '+esc(p.name)+'…</div>';
+ if(!p.groups)box.innerHTML='<div class="loadingMedia"><div class="wait"></div>Loading '+esc(p.name)+'…</div>';
  const items=(await groupMedia(p))[kind];
  if(stamp!==revision)return;
  const pages=Math.ceil(items.length/24);
@@ -283,11 +283,25 @@ async function gallery(stamp){
  <div>${e.image?`<img loading="lazy" src="${resource(['svg','webp'].includes(e.ext)?'file':'thumb',e.id)}" alt="">`:`<canvas data-pdf="${e.id}"></canvas>`}</div>
  <strong>${esc(e.name)}</strong><small>${esc(e.ext.toUpperCase())} · ${size(e.n)}</small></button>`).join('')}</div>`+
  (!items.length?`<div class="summary">${icon(views[kind][0],38)}<h1>${esc(p.name)}</h1><p>No ${kind==='scheme'?'port schemes':'pictures'} available for this port.</p>${btn('info','FileText','Port Info')}</div>`:'');
- if(pages>1){$('[data-a=prev]').disabled=!gpage;$('[data-a=next]').disabled=gpage===pages-1}
- for(const canvas of $$('.photos canvas')){
+ box.scrollTop=fromBottom?box.scrollHeight:0;
+ if(pages>1){
+  $('[data-a=prev]').disabled=!gpage;$('[data-a=next]').disabled=gpage===pages-1;
+  box.onwheel??=pageWheel(box,step=>galleryPage(step,step<0));
+ }
+ // Do not hold the transition open while generating PDF thumbnails.
+ previewCharts($$('.photos canvas'),stamp);
+}
+async function previewCharts(canvases,stamp){
+ for(const canvas of canvases){
   if(stamp!==revision)break;
   await previewChart(entries[canvas.dataset.pdf],canvas);
  }
+}
+function galleryPage(step,fromBottom=false){
+ if(!isGallery()||item||!port.groups)return;
+ const next=gpage+step;
+ if(next<0||next*24>=port.groups[mode].length)return;
+ return swapView($('#content'),()=>{gpage=next;return gallery(++revision,fromBottom)});
 }
 function moveImage(){
  if(!port||!isGallery()||!item?.image)return;
@@ -308,7 +322,7 @@ function action(a){
  case 'doc':showDoc(entries[id]);break;
  case 'media':showMedia(entries[id]);break;
  case 'moveImage':moveImage();break;
- case 'prev':case 'next':ash.swap($('#content'),()=>{gpage+=cmd==='next'?1:-1;$('#content').scrollTop=0;return gallery(++revision)});break;
+ case 'prev':case 'next':galleryPage(cmd==='next'?1:-1);break;
  case 'star':{
   const p=ports[id];if(!p)break;
   if(marks.has(p.key))marks.delete(p.key);else marks.add(p.key);

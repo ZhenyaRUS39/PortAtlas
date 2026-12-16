@@ -29,7 +29,9 @@ Port Atlas is an offline English-language viewer for **World Ports Info 2024**. 
 | **Port Scheme** | Plans, charts and diagrams for the selected port. |
 | **Pictures** | Photographs, including aerial and satellite views of the port. |
 
-Scroll the mouse wheel over an image to zoom around the pointer. Use **Ctrl+wheel** for a PDF. The arrow keys turn pages or move through images in the selected category. Click an animated GIF to play it once. **Esc** returns to the thumbnails.
+PDFs open in **Fit page** mode. Scroll down for the next page or up for the previous page. On enlarged pages, scroll to the bottom or top first. The same edge behaviour works in tables and thumbnail grids. Use **Ctrl+wheel** to zoom in a PDF.
+
+Scroll the mouse wheel over an image to zoom around the pointer. The arrow keys turn pages or move through images in the selected category. Click an animated GIF to play it once. **Esc** returns to the thumbnails.
 
 The viewer uses filenames and image content to distinguish plans from photos. If it sorts an image incorrectly, open it and use **Move to Pictures** or **Move to Port Scheme**. This saves a local preference and leaves the original file in place.
 
@@ -52,7 +54,7 @@ To build from source, use PowerShell 7, Node.js 22.13 or later with npm, and Pyt
 npm install --ignore-scripts --omit=optional
 ./tools/restore-webview.ps1
 ./build.ps1 -WebView2 "$PWD\.local\webview2"
-node --test tools/test-cards.cjs tools/test-ports.cjs
+node --test tools/test-cards.cjs tools/test-ports.cjs tools/test-navigation.cjs
 python tools/verify.py
 ```
 

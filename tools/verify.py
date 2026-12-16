@@ -10,7 +10,7 @@ assert exe.startswith(b'MZ') and assets.read_bytes() in exe
 assert '--remote-debugging-port'.encode('utf-16le') not in exe
 with ZipFile(assets) as z:
     assert z.testzip() is None
-    ui = 'index.html ports.js app.js ash.js gif.js map.js scan.js style.css viewer.js'.split()
+    ui = 'index.html ports.js app.js navigation.js gif.js map.js scan.js style.css viewer.js'.split()
     allowed = set(ui + ['icons.js', 'countries.json', '10m.json', '50m.json',
                         'pdf.min.mjs', 'pdf.worker.min.mjs'])
     assert allowed.issubset(z.namelist())

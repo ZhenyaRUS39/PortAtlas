@@ -214,24 +214,15 @@ footer{display:flex;justify-content:flex-end;gap:10px}
  dialog[open]::backdrop,#toast:not([hidden]),#hover:not([hidden]){animation:fade .14s ease-out}
  .photos img{transition:transform .24s ease-out}
  .photos button:hover img{transform:scale(1.032)}
- .sheet img,.data pre,.photos{animation:fade .15s ease-out}
 }
 @keyframes appear{from{opacity:0;transform:translateY(6px) scale(.988)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 html{view-transition-name:none}
-#ash{position:fixed;view-transition-name:cloudfx;pointer-events:none;z-index:10}
 ::view-transition{pointer-events:none}
-::view-transition-group(stagefx){animation:none;overflow:hidden;background:#243b4b}
-::view-transition-image-pair(stagefx){isolation:isolate}
-::view-transition-old(stagefx),::view-transition-new(stagefx){
- mix-blend-mode:normal;mask-image:var(--ash-mask);mask-size:242% 100%;mask-repeat:no-repeat;
- animation:scatter 400ms linear both
-}
-::view-transition-new(stagefx){animation-direction:reverse;animation-delay:320ms}
-::view-transition-group(cloudfx){z-index:5;animation:none}
-::view-transition-old(cloudfx){display:none}
-::view-transition-new(cloudfx){mix-blend-mode:normal;animation:none}
-@keyframes scatter{from{mask-position:0% 50%}to{mask-position:100% 50%}}
+::view-transition-group(pane){animation:none;overflow:hidden}
+::view-transition-old(pane){animation:none;mix-blend-mode:normal}
+::view-transition-new(pane){animation:fade .16s ease-out both;mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){::view-transition-new(pane){animation:none}}
 /* Keep the global map apart from the three views of the active port. */
 header{grid-template-columns:minmax(216px,min(28vw,315px)) minmax(0,1fr) auto;gap:8px}
 nav{justify-content:flex-start;white-space:nowrap}
